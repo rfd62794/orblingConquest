@@ -86,7 +86,8 @@ export const ROLE_CORE_DATA: RoleCoreData[] = [
     skills: [
       { name: "Tackle", rpRequired: 1, description: "A simple physical attack.", type: 'Active' },
       { name: "Quick Dodge", rpRequired: 3, description: "+5% SPD", type: 'Passive' },
-      { name: "Fortify", rpRequired: 7, description: "+5% HP", type: 'Passive' },
+      { name: "Fortify", rpRequired: 6, description: "+5% HP", type: 'Passive' },
+      { name: "Tough Hide", rpRequired: 10, description: "+3% DEF & MDEF.", type: 'Passive' },
       { name: "Focused Strike", rpRequired: 15, description: "A slightly stronger physical attack.", type: 'Active' },
     ],
   },
