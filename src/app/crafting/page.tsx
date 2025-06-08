@@ -82,29 +82,36 @@ export default function CraftingPage() {
   };
 
   const handleCraftItem = () => {
-    if (!selectedCore || !canCraftSelectedCore()) {
+    if (!selectedCore) {
+      toast({
+        title: "No Item Selected",
+        description: "Please select a core to craft.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!canCraftSelectedCore()) {
       toast({
         title: "Cannot Craft",
-        description: selectedCore ? "You don't have enough materials." : "No item selected.",
+        description: "You don't have enough materials for the selected core.",
         variant: "destructive",
       });
       return;
     }
 
     // Consume materials
-    let allMaterialsConsumed = true;
+    let allMaterialsSuccessfullyConsumed = true;
     for (const mat of selectedCore.materials) {
       if (!updatePlayerMaterialQuantity(mat.name, -mat.quantity)) {
-        allMaterialsConsumed = false;
-        // This should ideally not happen if canCraftSelectedCore is accurate,
-        // but it's a safeguard, perhaps for concurrent modifications if they were possible.
-        console.error(`Failed to consume ${mat.name}. This indicates a state inconsistency.`);
-        // Attempt to roll back previous consumptions (complex, for now log error)
-        break;
+        allMaterialsSuccessfullyConsumed = false;
+        // updatePlayerMaterialQuantity already shows a specific toast if it fails due to insufficient quantity.
+        // No need for a console.error or an additional generic toast here for that case.
+        // Rollback logic for previously consumed materials in this attempt would go here if implemented.
+        break; 
       }
     }
 
-    if (allMaterialsConsumed) {
+    if (allMaterialsSuccessfullyConsumed) {
       // TODO: Add the crafted Role Core to player's inventory (not implemented yet)
       toast({
         title: "Item Crafted!",
@@ -112,13 +119,10 @@ export default function CraftingPage() {
       });
       saveGame(); // Save game state after successful craft
     } else {
-      toast({
-        title: "Crafting Failed",
-        description: "An issue occurred while consuming materials. Please try again.",
-        variant: "destructive",
-      });
-      // Here, one might want to reload gameData or attempt to revert partial material consumption
-      // For simplicity now, the state might be partially updated if one material update failed.
+      // If !allMaterialsSuccessfullyConsumed, it means updatePlayerMaterialQuantity failed for one of the materials
+      // and would have already shown a specific "Not enough [material]" toast.
+      // No need for an additional generic "Crafting Failed" toast here.
+      // If a rollback mechanism was implemented and failed, that might warrant a different toast.
     }
   };
 
