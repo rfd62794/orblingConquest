@@ -9,8 +9,10 @@ import { Menu } from "lucide-react";
 import { Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { useDebug } from "@/contexts/DebugContext"; // Import useDebug
+import { useDebug } from "@/contexts/DebugContext";
 
 interface NavItem {
   href: string;
@@ -28,7 +30,25 @@ const navItems: NavItem[] = [
 export function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  const { isDebugMode, toggleDebugMode } = useDebug(); // Use the debug context
+  const { isDebugMode, toggleDebugMode } = useDebug();
+
+  const debugToggleIdDesktop = "debug-toggle-desktop";
+  const debugToggleIdMobile = "debug-toggle-mobile";
+  const debugLabel = isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)";
+
+  const renderDebugToggle = (id: string, isMobileContext: boolean) => (
+    <div className={cn("flex items-center space-x-2", isMobileContext ? "mr-2" : "ml-auto mr-2")}>
+      <Label htmlFor={id} title={debugLabel} className="cursor-pointer">
+        <Icons.Bug className={cn("h-5 w-5", isDebugMode ? "text-destructive" : "text-muted-foreground")} />
+      </Label>
+      <Switch
+        id={id}
+        checked={isDebugMode}
+        onCheckedChange={toggleDebugMode}
+        aria-label={debugLabel}
+      />
+    </div>
+  );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -57,30 +77,15 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Debug Toggle Button - Placed before mobile menu for flex alignment */}
-        <Button 
-            variant="outline" 
-            size="icon" 
-            onClick={toggleDebugMode} 
-            className="ml-auto hidden md:inline-flex mr-2" // ml-auto to push to right, hidden on small screens
-            title={isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)"}
-        >
-            <Icons.Bug className={cn("h-5 w-5", isDebugMode ? "text-destructive animate-pulse" : "text-muted-foreground")} />
-            <span className="sr-only">{isDebugMode ? "Disable Debug Mode" : "Enable Debug Mode"}</span>
-        </Button>
+        {/* Debug Toggle for Desktop */}
+        <div className="ml-auto hidden md:flex items-center">
+            {renderDebugToggle(debugToggleIdDesktop, false)}
+        </div>
+
 
         <div className="flex items-center justify-end md:hidden"> {/* Adjusted md:hidden */}
-          {/* Mobile Debug Toggle Button */}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={toggleDebugMode} 
-            className="mr-2" 
-            title={isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)"}
-          >
-            <Icons.Bug className={cn("h-5 w-5", isDebugMode ? "text-destructive animate-pulse" : "text-muted-foreground")} />
-            <span className="sr-only">{isDebugMode ? "Disable Debug Mode" : "Enable Debug Mode"}</span>
-          </Button>
+          {/* Debug Toggle for Mobile */}
+          {renderDebugToggle(debugToggleIdMobile, true)}
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
