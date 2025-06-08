@@ -110,11 +110,14 @@ export default function BattlePage() {
   const initializeBattle = useCallback(() => {
     const pParty = initialPlayerPartyData.map(o => ({ ...o, currentHp: o.hp, currentMp: o.mp, isPlayer: true }));
     const eParty = initialEnemyPartyData.map(o => ({ ...o, currentHp: o.hp, currentMp: o.mp, isPlayer: false }));
+    
     setPlayerParty(pParty);
     setEnemyParty(eParty);
 
-    const allOrblings = [...pParty, ...eParty].sort((a, b) => b.spd - a.spd);
-    setTurnQueue(allOrblings);
+    // turnQueue will be set by useEffect watching playerParty and enemyParty
+    // const allOrblings = [...pParty, ...eParty].sort((a, b) => b.spd - a.spd);
+    // setTurnQueue(allOrblings);
+
     setCurrentTurnIndex(0);
     setBattleLog(["Battle started!"]);
     setActivePlayerOrbling(null);
@@ -129,15 +132,43 @@ export default function BattlePage() {
     initializeBattle();
   }, [initializeBattle]);
 
+  // Effect to update turnQueue when parties change
+  useEffect(() => {
+    if (playerParty.length > 0 || enemyParty.length > 0) {
+      const allOrblings = [...playerParty, ...enemyParty]
+        .sort((a, b) => b.spd - a.spd);
+      setTurnQueue(allOrblings);
+    } else {
+      setTurnQueue([]);
+    }
+  }, [playerParty, enemyParty]);
+
+
   const addLogMessage = useCallback((message: string) => {
     setBattleLog(prev => [message, ...prev.slice(0, 19)]); 
   }, []);
+
+  const updateOrblingHP = useCallback((targetId: number, damage: number, isTargetInPlayerParty: boolean) => {
+    const partyUpdater = isTargetInPlayerParty ? setPlayerParty : setEnemyParty;
+    partyUpdater(prevParty => prevParty.map(o => {
+      if (o.id === targetId) {
+        const newHp = Math.max(0, o.currentHp - damage);
+        if (newHp === 0 && o.currentHp > 0) addLogMessage(`${o.name} has been defeated!`);
+        return { ...o, currentHp: newHp };
+      }
+      return o;
+    }));
+  }, [addLogMessage]); // setPlayerParty, setEnemyParty are stable
+
 
   const handleNextTurn = useCallback(() => {
     setSelectedTarget(null);
     setIsTargeting(false);
     setShowActionButtons(false);
 
+    // Important: Use playerParty and enemyParty directly from state for these checks,
+    // as turnQueue might be slightly delayed in its update if relying solely on its state version
+    // for this immediate check.
     const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
     const livingEnemyOrblings = enemyParty.filter(o => o.currentHp > 0);
 
@@ -151,53 +182,41 @@ export default function BattlePage() {
       addLogMessage("All enemy Orblings defeated! Player wins!");
       return;
     }
+    
+    if (turnQueue.length === 0) return; // Should not happen if parties are not empty
 
-    let nextIndex = currentTurnIndex; 
+    let nextTurnCandidateIndex = currentTurnIndex;
     let nextOrblingFound = false;
+
     for (let i = 0; i < turnQueue.length; i++) {
       const potentialNextIndex = (currentTurnIndex + 1 + i) % turnQueue.length;
-      if (turnQueue[potentialNextIndex].currentHp > 0) {
-        nextIndex = potentialNextIndex;
+      if (turnQueue[potentialNextIndex] && turnQueue[potentialNextIndex].currentHp > 0) {
+        nextTurnCandidateIndex = potentialNextIndex;
         nextOrblingFound = true;
         break;
       }
     }
     
-    if (!nextOrblingFound && turnQueue[currentTurnIndex]?.currentHp > 0) {
-      nextIndex = currentTurnIndex;
-      nextOrblingFound = true;
-    }
-
-
     if (nextOrblingFound) {
-      // Refined round counting logic
-      if (nextIndex < currentTurnIndex) { // General wrap-around to an earlier (faster) orbling
-        setRoundCount(prev => prev + 1);
-      } else if (turnQueue.length > 0 && currentTurnIndex === turnQueue.length - 1 && nextIndex === 0) {
-        // Specific wrap from the very last orbling to the very first.
-        // This is mostly for clarity and handles the N=1 case correctly if the first condition doesn't.
+      if (nextTurnCandidateIndex < currentTurnIndex || (currentTurnIndex === turnQueue.length - 1 && nextTurnCandidateIndex === 0 && turnQueue.length > 1) ) {
+         setRoundCount(prev => prev + 1);
+      } else if (turnQueue.filter(o => o.currentHp > 0).length === 1 && turnQueue[currentTurnIndex]?.currentHp > 0) {
+        // Only one orbling left, they just took a turn, it's a new "round" for them.
         setRoundCount(prev => prev + 1);
       }
-      setCurrentTurnIndex(nextIndex);
+      setCurrentTurnIndex(nextTurnCandidateIndex);
     } else {
-      const stillLivingPlayers = turnQueue.filter(o => o.isPlayer && o.currentHp > 0).length > 0;
-      setGameOver(stillLivingPlayers ? "player_win" : "enemy_win");
-      addLogMessage("Battle ended: No more participants can act.");
+      // This case implies no one can act, which should be caught by game over.
+      // If reached, log and potentially force a game over state.
+      console.error("No valid next Orbling found, but game not over. Current Parties:", playerParty, enemyParty);
+      const stillLivingPlayers = playerParty.some(o => o.currentHp > 0);
+      const stillLivingEnemies = enemyParty.some(o => o.currentHp > 0);
+      if (!stillLivingPlayers) setGameOver("enemy_win");
+      else if (!stillLivingEnemies) setGameOver("player_win");
+      else addLogMessage("Stalemate? No one can act."); // Should ideally not happen
     }
 
   }, [currentTurnIndex, turnQueue, playerParty, enemyParty, addLogMessage]);
-
-  const updateOrblingHP = useCallback((targetId: number, damage: number, isTargetInPlayerParty: boolean) => {
-    const partyUpdater = isTargetInPlayerParty ? setPlayerParty : setEnemyParty;
-    partyUpdater(prevParty => prevParty.map(o => {
-      if (o.id === targetId) {
-        const newHp = Math.max(0, o.currentHp - damage);
-        if (newHp === 0) addLogMessage(`${o.name} has been defeated!`);
-        return { ...o, currentHp: newHp };
-      }
-      return o;
-    }));
-  }, [addLogMessage]);
 
 
   const handlePlayerAttack = useCallback((attacker: Orbling, target: Orbling) => {
@@ -206,15 +225,16 @@ export default function BattlePage() {
     const damage = Math.max(1, attacker.atk - target.def);
     addLogMessage(`${attacker.name} attacks ${target.name} for ${damage} damage!`);
     updateOrblingHP(target.id, damage, target.isPlayer); 
-    
-    setTurnQueue(prev => prev.map(o => o.id === target.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
-    
+        
     setTimeout(handleNextTurn, 1000);
   }, [gameOver, addLogMessage, updateOrblingHP, handleNextTurn]);
   
 
   const handleEnemyTurn = useCallback((enemy: Orbling) => {
-    if (gameOver) return;
+    if (gameOver || enemy.currentHp <= 0) { // Added check for enemy HP
+      handleNextTurn(); // Skip turn if enemy was defeated before acting
+      return;
+    }
 
     const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
     if (livingPlayerOrblings.length === 0) {
@@ -228,19 +248,24 @@ export default function BattlePage() {
     addLogMessage(`${enemy.name} attacks ${randomTarget.name} for ${damage} damage!`);
     updateOrblingHP(randomTarget.id, damage, randomTarget.isPlayer);
 
-    setTurnQueue(prev => prev.map(o => o.id === randomTarget.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
-
     setTimeout(handleNextTurn, 1200); 
   }, [gameOver, playerParty, addLogMessage, updateOrblingHP, handleNextTurn]);
 
 
   useEffect(() => {
-    if (gameOver || turnQueue.length === 0) return;
-
+    if (gameOver || turnQueue.length === 0 || currentTurnIndex >= turnQueue.length) {
+      // If turnQueue is empty or index is out of bounds, don't proceed.
+      // This can happen briefly when parties are being initialized or battle is ending.
+      return;
+    }
+    
     const currentOrbling = turnQueue[currentTurnIndex];
+
     if (!currentOrbling) {
-        console.error("Current Orbling is undefined in turn effect, but not game over.");
-        return;
+      console.error("Current Orbling is undefined in turn effect. TurnQueue:", turnQueue, "Index:", currentTurnIndex);
+      // Attempt to recover or wait for turnQueue to stabilize
+      if (turnQueue.length > 0) handleNextTurn();
+      return;
     }
 
     if (currentOrbling.currentHp <= 0) {
@@ -258,7 +283,13 @@ export default function BattlePage() {
       setActivePlayerOrbling(null);
       setShowActionButtons(false);
       const enemyActionTimeout = setTimeout(() => {
-        handleEnemyTurn(currentOrbling);
+         // Check if it's still this enemy's turn and they are alive
+        if (!gameOver && turnQueue[currentTurnIndex]?.id === currentOrbling.id && currentOrbling.currentHp > 0) {
+            handleEnemyTurn(currentOrbling);
+        } else if (!gameOver) {
+            // If turn changed or orbling defeated before action, advance turn
+            handleNextTurn();
+        }
       }, 1000);
       return () => clearTimeout(enemyActionTimeout);
     }
@@ -281,10 +312,10 @@ export default function BattlePage() {
   const currentActor = turnQueue.length > 0 && currentTurnIndex < turnQueue.length ? turnQueue[currentTurnIndex] : null;
   const currentActorName = currentActor?.name || "Someone";
 
-
-  if (turnQueue.length === 0 && !gameOver) { 
-    return <div className="container mx-auto p-8 text-center">Loading battle...</div>;
+  if (playerParty.length === 0 && enemyParty.length === 0 && !gameOver) { 
+    return <div className="container mx-auto p-8 text-center">Initializing battle...</div>;
   }
+
 
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -304,9 +335,9 @@ export default function BattlePage() {
                 )}
             </CardTitle>
             <CardDescription>
-                {isTargeting ? `Select a target for ${activePlayerOrbling?.name}.` : 
+                {isTargeting && activePlayerOrbling ? `Select a target for ${activePlayerOrbling.name}.` : 
                  !gameOver && currentActor ? `${currentActorName}'s turn.` : 
-                 gameOver ? "The battle has concluded." : "Preparing..."}
+                 gameOver ? "The battle has concluded." : turnQueue.length === 0 ? "Loading participants..." : "Preparing..."}
             </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
@@ -314,7 +345,7 @@ export default function BattlePage() {
             <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {playerParty.map((orbling) => (
                 <OrblingBattleCard 
-                  key={orbling.id} 
+                  key={`player-${orbling.id}`} 
                   orbling={orbling} 
                   isDefeated={orbling.currentHp <= 0}
                   isCurrentActor={currentActor?.id === orbling.id && !gameOver}
@@ -346,7 +377,7 @@ export default function BattlePage() {
             <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {enemyParty.map((orbling) => (
                  <OrblingBattleCard 
-                    key={orbling.id} 
+                    key={`enemy-${orbling.id}`} 
                     orbling={orbling} 
                     isDefeated={orbling.currentHp <= 0}
                     isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer && !gameOver}
@@ -382,7 +413,7 @@ export default function BattlePage() {
                isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
                gameOver ? (gameOver === "player_win" ? "Congratulations!" : "Better luck next time!") :
                currentActor && !currentActor.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
-               "Select an action."}
+               turnQueue.length === 0 ? "Loading actions..." : "Select an action."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
