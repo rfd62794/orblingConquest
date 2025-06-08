@@ -1,6 +1,6 @@
 
 import type { LucideProps } from 'lucide-react';
-import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3, Bug, Save, UploadCloud, RotateCcw } from 'lucide-react'; // Added Save, UploadCloud, RotateCcw
+import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3, Bug, Save, UploadCloud, RotateCcw, Download } from 'lucide-react'; // Added Download
 
 export const Icons = {
   Logo: (props: LucideProps) => <Gamepad2 {...props} />,
@@ -19,5 +19,6 @@ export const Icons = {
   SaveGame: Save,
   LoadGame: UploadCloud,
   ResetGame: RotateCcw,
+  Download: Download, // Added Download icon
 };
 

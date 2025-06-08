@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useDebug } from "@/contexts/DebugContext";
 import { useGameData } from "@/contexts/GameDataContext"; 
+import { downloadBaseOrblingAsPng } from "@/lib/utils"; // Import the download function
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +31,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/", title: "Home", icon: Icons.Dashboard },
-  { href: "/explore", title: "Explore", icon: Icons.Battle }, // Changed from Battle to Explore
+  { href: "/explore", title: "Explore", icon: Icons.Battle }, 
   { href: "/orblings", title: "Orblings", icon: Icons.Orblings },
   { href: "/crafting", title: "Crafting", icon: Icons.Crafting },
 ];
@@ -44,6 +45,10 @@ export function Navbar() {
   const debugToggleIdDesktop = "debug-toggle-desktop";
   const debugToggleIdMobile = "debug-toggle-mobile";
   const debugLabel = isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)";
+
+  const handleDownloadImage = () => {
+    downloadBaseOrblingAsPng('base_orbling_L5.png', 256, 256); // Example size
+  };
 
   const renderDebugToggle = (id: string) => (
     <div className="flex items-center space-x-2">
@@ -81,6 +86,11 @@ export function Navbar() {
         <DropdownMenuItem onClick={loadGame}>
           <Icons.LoadGame className="mr-2 h-4 w-4" />
           <span>Load Game</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={handleDownloadImage}>
+          <Icons.Download className="mr-2 h-4 w-4" />
+          <span>Download Orbling Image</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={resetGameData} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
