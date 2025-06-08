@@ -3,7 +3,7 @@
 
 import type { Orbling, BattleOutcome, BattleStateReturnType } from "./battleState";
 import type { PlayerOrbling as ContextPlayerOrbling, LevelUpResult, GameDataContextType } from "@/contexts/GameDataContext";
-import { addLogMessageUtil, getOrblingWithLatestStatsUtil } from "./battleUtils"; // Assuming getOrblingWithLatestStatsUtil is needed or can be removed if not used here
+import { addLogMessageUtil, getOrblingWithLatestStatsUtil } from "./battleUtils";
 import { ENEMY_L1_BASIC_ORBLING_STATS, ENEMY_L3_STATS_BY_ROLE, POSSIBLE_ENEMY_ROLES_L3, XP_REWARD_PER_BATTLE, RP_REWARD_PER_BATTLE } from "@/data/battleConstants";
 
 // Define ToastType locally if not easily importable, or ensure it's exported from use-toast
@@ -24,7 +24,7 @@ export const checkAndHandleGameOverLogic = (battleState: BattleStateReturnType, 
     setGameOver,
     initialBattleSetupDoneRef, setShowActionButtons, setActivePlayerOrbling, setIsTargeting,
     clearAllActionTimeouts, isProcessingTurnRef, isHandlingActionDelayRef, setBattleLog,
-    gameOverRef // Use the ref for the most current state
+    gameOverRef
   } = battleState;
   const { isGameLoaded } = gameDataContext;
 
@@ -49,8 +49,8 @@ export const checkAndHandleGameOverLogic = (battleState: BattleStateReturnType, 
 
 
   if (newGameOverState && gameOverRef.current !== newGameOverState) {
-    setGameOver(newGameOverState); // Update state
-    gameOverRef.current = newGameOverState; // Update ref immediately
+    setGameOver(newGameOverState);
+    gameOverRef.current = newGameOverState;
     addLogMessageUtil(newGameOverState === "player_win" ? "All enemy Orblings defeated! Player wins!" : "All player Orblings defeated! Enemy wins!", setBattleLog);
     setShowActionButtons(false);
     setActivePlayerOrbling(null);
@@ -118,10 +118,9 @@ export const initializeBattleLogic = (
   toast: ToastFunction
 ): boolean => {
   const {
-    setBattleOutcome, setBattleLog, setPlayerParty, setEnemyParty, setTurnQueue,
-    setCurrentTurnIndex, setRoundCount, setActivePlayerOrbling, setSelectedTarget,
-    setIsTargeting, setGameOver, setShowActionButtons, currentActorForDisplayRef,
-    initialPlayerPartyIdsRef, initialBattleSetupDoneRef, gameOverRef // Added gameOverRef
+    setBattleOutcome, setBattleLog, setPlayerParty, setEnemyParty,
+    setGameOver,
+    initialPlayerPartyIdsRef, gameOverRef
   } = battleState;
   const { gameData, isGameLoaded } = gameDataContext;
   const { playerOrblings: contextPlayerOrblings, currentAreaWins } = gameData;
@@ -129,21 +128,19 @@ export const initializeBattleLogic = (
   setBattleOutcome(null);
   setBattleLog([]);
   initialPlayerPartyIdsRef.current = [];
-  gameOverRef.current = null; // Reset game over ref at the start of init
+  setGameOver(null); // Explicitly set to null at the start of initialization
+  gameOverRef.current = null; // Sync ref
 
   const healthyActiveContextOrblings = contextPlayerOrblings.filter(co => co.isActivePartyMember && co.currentHp > 0);
+
   if (healthyActiveContextOrblings.length === 0 && isGameLoaded) {
     addLogMessageUtil("No healthy active Orblings in your party!", setBattleLog);
     toast({ title: "No Healthy Party Members", description: "Select healthy Orblings or rest your party.", variant: "destructive" });
-    setPlayerParty([]); setEnemyParty([]); setTurnQueue([]); setCurrentTurnIndex(-1);
-    setRoundCount(0); setActivePlayerOrbling(null); setSelectedTarget(null);
-    setIsTargeting(false); 
+    setPlayerParty([]);
+    setEnemyParty([]);
     setGameOver("enemy_win");
-    gameOverRef.current = "enemy_win"; // Update ref immediately
-    setShowActionButtons(false);
-    currentActorForDisplayRef.current = null;
-    // initialBattleSetupDoneRef.current = true; // This will be set by the wrapper
-    return false; 
+    gameOverRef.current = "enemy_win";
+    return false;
   }
 
   const pParty = healthyActiveContextOrblings.slice(0, 3).map(mapContextOrblingToBattleOrblingUtil);
@@ -173,22 +170,6 @@ export const initializeBattleLogic = (
     });
   }
   setEnemyParty(eParty);
-
-  const allOrblingsForFirstTurn = [...pParty, ...eParty]
-    .filter(o => o.currentHp > 0)
-    .sort((a, b) => b.spd - a.spd);
-  setTurnQueue(allOrblingsForFirstTurn);
-
-  setCurrentTurnIndex(-1);
-  setActivePlayerOrbling(null);
-  setSelectedTarget(null);
-  setIsTargeting(false);
-  setShowActionButtons(false);
-  currentActorForDisplayRef.current = null;
-  setGameOver(null); // Explicitly set to null if not already game over
-  gameOverRef.current = null; // Sync ref
-  setRoundCount(0); 
-  addLogMessageUtil("Battle started! Preparing first round...", setBattleLog);
-  
+  addLogMessageUtil("Battle setup complete. Combatants are ready.", setBattleLog);
   return true;
 };
