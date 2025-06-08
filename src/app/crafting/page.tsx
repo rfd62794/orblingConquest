@@ -8,77 +8,123 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Icons } from "@/components/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useState } from "react"; 
-import { ConditionalImage } from "@/components/ui/conditional-image"; // Import ConditionalImage
+import { useState } from "react";
+import { ConditionalImage } from "@/components/ui/conditional-image";
+import { useGameData } from "@/contexts/GameDataContext"; // Import useGameData
+import { useToast } from "@/hooks/use-toast";
 
-// GDD Aligned Craftable Role Cores
+
+// GDD Aligned Craftable Role Cores (Static Data)
 const craftableRoleCores = [
-  { 
-    id: "knight_core", name: "Knight Core", 
+  {
+    id: "knight_core", name: "Knight Core",
     description: "The Knight Core. Focuses on absorbing damage and protecting the team. Modifies stats for high HP/DEF.",
     materials: [
-      { name: "Dented Shield Plate", quantity: 3, imageHint: "metal plate" }, 
+      { name: "Dented Shield Plate", quantity: 3, imageHint: "metal plate" },
       { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
     ],
     roleProvided: "Knight",
   },
-  { 
-    id: "warrior_core", name: "Warrior Core", 
+  {
+    id: "warrior_core", name: "Warrior Core",
     description: "The Warrior Core. Specializes in dealing high physical damage. Modifies stats for high ATK.",
     materials: [
-      { name: "Chipped Blade Fragment", quantity: 3, imageHint: "broken sword" }, 
+      { name: "Chipped Blade Fragment", quantity: 3, imageHint: "broken sword" },
       { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
     ],
     roleProvided: "Warrior",
   },
-  { 
-    id: "archer_core", name: "Archer Core", 
+  {
+    id: "archer_core", name: "Archer Core",
     description: "The Archer Core. Excels at multi-hit physical attacks and high speed. Modifies stats for high SPD.",
     materials: [
-      { name: "Frayed Bowstring", quantity: 3, imageHint: "old string" }, 
+      { name: "Frayed Bowstring", quantity: 3, imageHint: "old string" },
       { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
     ],
     roleProvided: "Archer",
   },
-  { 
-    id: "mage_core", name: "Mage Core", 
+  {
+    id: "mage_core", name: "Mage Core",
     description: "The Mage Core. Unleashes powerful magical attacks. Modifies stats for high MATK/MP.",
     materials: [
-      { name: "Charged Crystal Shard", quantity: 3, imageHint: "glowing crystal" }, 
+      { name: "Charged Crystal Shard", quantity: 3, imageHint: "glowing crystal" },
       { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
     ],
     roleProvided: "Mage",
   },
-  { 
-    id: "cleric_core", name: "Cleric Core", 
+  {
+    id: "cleric_core", name: "Cleric Core",
     description: "The Cleric Core. Provides healing and support to the party. Modifies stats for high MP/MDEF.",
     materials: [
-      { name: "Soothing Herb", quantity: 3, imageHint: "green leaf" }, 
+      { name: "Soothing Herb", quantity: 3, imageHint: "green leaf" },
       { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
     ],
     roleProvided: "Cleric",
   },
 ];
 
-// GDD Aligned Player Materials
-const playerMaterials = [
-  { name: "Slime Goo", quantity: 20, imageHint: "blue slime" },
-  { name: "Chipped Blade Fragment", quantity: 7, imageHint: "broken sword" },
-  { name: "Dented Shield Plate", quantity: 5, imageHint: "metal plate" },
-  { name: "Frayed Bowstring", quantity: 4, imageHint: "old string" },
-  { name: "Charged Crystal Shard", quantity: 6, imageHint: "glowing crystal" },
-  { name: "Soothing Herb", quantity: 3, imageHint: "green leaf" },
-  { name: "Rare Orbling Scale", quantity: 2, imageHint: "shiny scale" }, 
-];
 
 export default function CraftingPage() {
+  const { gameData, updatePlayerMaterialQuantity, getMaterialQuantity, isGameLoaded, saveGame } = useGameData(); // Use game context
+  const { playerMaterials } = gameData;
+  const { toast } = useToast();
   const [selectedCoreId, setSelectedCoreId] = useState<string | undefined>(craftableRoleCores[0]?.id);
-  
+
   const selectedCore = craftableRoleCores.find(core => core.id === selectedCoreId);
 
   const handleCoreSelectionChange = (coreId: string) => {
     setSelectedCoreId(coreId);
   };
+
+  const canCraftSelectedCore = () => {
+    if (!selectedCore) return false;
+    return selectedCore.materials.every(mat => getMaterialQuantity(mat.name) >= mat.quantity);
+  };
+
+  const handleCraftItem = () => {
+    if (!selectedCore || !canCraftSelectedCore()) {
+      toast({
+        title: "Cannot Craft",
+        description: selectedCore ? "You don't have enough materials." : "No item selected.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Consume materials
+    let allMaterialsConsumed = true;
+    for (const mat of selectedCore.materials) {
+      if (!updatePlayerMaterialQuantity(mat.name, -mat.quantity)) {
+        allMaterialsConsumed = false;
+        // This should ideally not happen if canCraftSelectedCore is accurate,
+        // but it's a safeguard, perhaps for concurrent modifications if they were possible.
+        console.error(`Failed to consume ${mat.name}. This indicates a state inconsistency.`);
+        // Attempt to roll back previous consumptions (complex, for now log error)
+        break;
+      }
+    }
+
+    if (allMaterialsConsumed) {
+      // TODO: Add the crafted Role Core to player's inventory (not implemented yet)
+      toast({
+        title: "Item Crafted!",
+        description: `${selectedCore.name} has been successfully crafted. (Inventory not yet implemented)`,
+      });
+      saveGame(); // Save game state after successful craft
+    } else {
+      toast({
+        title: "Crafting Failed",
+        description: "An issue occurred while consuming materials. Please try again.",
+        variant: "destructive",
+      });
+      // Here, one might want to reload gameData or attempt to revert partial material consumption
+      // For simplicity now, the state might be partially updated if one material update failed.
+    }
+  };
+
+  if (!isGameLoaded) {
+    return <div className="container mx-auto p-8 text-center">Loading crafting data...</div>;
+  }
 
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -98,8 +144,8 @@ export default function CraftingPage() {
           <CardContent className="space-y-6">
             <div>
               <Label htmlFor="roleCoreSelect" className="text-base font-semibold">Role Core Blueprint</Label>
-              <Select 
-                defaultValue={selectedCore?.id} 
+              <Select
+                defaultValue={selectedCore?.id}
                 onValueChange={handleCoreSelectionChange}
               >
                 <SelectTrigger id="roleCoreSelect" className="mt-1">
@@ -125,28 +171,35 @@ export default function CraftingPage() {
                     {selectedCore.materials.map(mat => (
                       <li key={mat.name} className="flex justify-between items-center text-sm">
                         <span className="flex items-center">
-                           <ConditionalImage // Use ConditionalImage
-                            src={`https://placehold.co/20x20.png`} 
-                            alt={mat.name} 
-                            width={20} 
-                            height={20} 
-                            className="rounded-sm mr-2" 
+                           <ConditionalImage
+                            src={`https://placehold.co/20x20.png`} // Placeholder, actual image logic may vary
+                            alt={mat.name}
+                            width={20}
+                            height={20}
+                            className="rounded-sm mr-2"
                             data-ai-hint={mat.imageHint} />
                           {mat.name}
                         </span>
-                        <span className="font-mono text-muted-foreground">x {mat.quantity} (You have: {playerMaterials.find(pMat => pMat.name === mat.name)?.quantity || 0})</span>
+                        <span className={`font-mono ${getMaterialQuantity(mat.name) < mat.quantity ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          x {mat.quantity} (You have: {getMaterialQuantity(mat.name)})
+                        </span>
                       </li>
                     ))}
                   </ul>
                 </CardContent>
               </Card>
             )}
-            
-            <Button className="w-full font-headline text-lg py-6" size="lg" disabled={!selectedCore}>
+
+            <Button
+              className="w-full font-headline text-lg py-6"
+              size="lg"
+              disabled={!selectedCore || !canCraftSelectedCore()}
+              onClick={handleCraftItem}
+            >
               <Icons.Crafting className="mr-2 h-5 w-5" /> Craft {selectedCore?.name || "Item"}
             </Button>
             <p className="text-xs text-center text-muted-foreground">
-              Gold cost for synthesis fees and buying basic consumables will be added.
+              Crafted items are not yet added to an inventory. Gold cost for synthesis fees will be added later.
             </p>
           </CardContent>
         </Card>
@@ -158,16 +211,17 @@ export default function CraftingPage() {
           </CardHeader>
           <CardContent>
             <ScrollArea className="h-[300px] pr-4">
+            {playerMaterials.length > 0 ? (
               <ul className="space-y-3">
                 {playerMaterials.map(mat => (
                   <li key={mat.name} className="flex items-center space-x-3 p-2 bg-background rounded-md shadow-sm">
-                    <ConditionalImage // Use ConditionalImage
-                        src={`https://placehold.co/40x40.png`} 
-                        alt={mat.name} 
-                        width={40} 
-                        height={40} 
-                        className="rounded" 
-                        data-ai-hint={mat.imageHint} 
+                    <ConditionalImage
+                        src={`https://placehold.co/40x40.png`} // Placeholder
+                        alt={mat.name}
+                        width={40}
+                        height={40}
+                        className="rounded"
+                        data-ai-hint={mat.imageHint}
                     />
                     <div>
                       <p className="font-semibold text-sm">{mat.name}</p>
@@ -176,6 +230,9 @@ export default function CraftingPage() {
                   </li>
                 ))}
               </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-4">No materials found.</p>
+              )}
             </ScrollArea>
           </CardContent>
         </Card>

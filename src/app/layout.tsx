@@ -2,8 +2,8 @@
 import type { Metadata } from 'next';
 import { AppShell } from '@/components/layout/app-shell';
 import './globals.css';
-import { OrblingsProvider } from '@/contexts/OrblingsContext';
-import { DebugProvider } from '@/contexts/DebugContext'; // Import DebugProvider
+import { DebugProvider } from '@/contexts/DebugContext';
+import { GameDataProvider } from '@/contexts/GameDataContext'; // Import GameDataProvider
 
 export const metadata: Metadata = {
   title: 'Orbling Conquest',
@@ -23,10 +23,10 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <DebugProvider> {/* Wrap OrblingsProvider with DebugProvider */}
-          <OrblingsProvider>
+        <DebugProvider>
+          <GameDataProvider> {/* Wrap AppShell (or children directly) with GameDataProvider */}
             <AppShell>{children}</AppShell>
-          </OrblingsProvider>
+          </GameDataProvider>
         </DebugProvider>
       </body>
     </html>

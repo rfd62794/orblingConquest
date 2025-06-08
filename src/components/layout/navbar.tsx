@@ -4,7 +4,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, MoreVertical } from "lucide-react";
 
 import { Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,14 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useDebug } from "@/contexts/DebugContext";
+import { useGameData } from "@/contexts/GameDataContext"; // Import useGameData
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface NavItem {
   href: string;
@@ -31,13 +39,14 @@ export function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const { isDebugMode, toggleDebugMode } = useDebug();
+  const { saveGame, loadGame, resetGameData, isGameLoaded } = useGameData();
 
   const debugToggleIdDesktop = "debug-toggle-desktop";
   const debugToggleIdMobile = "debug-toggle-mobile";
   const debugLabel = isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)";
 
-  const renderDebugToggle = (id: string, isMobileContext: boolean) => (
-    <div className={cn("flex items-center space-x-2", isMobileContext ? "mr-2" : "ml-auto mr-2")}>
+  const renderDebugToggle = (id: string) => (
+    <div className="flex items-center space-x-2">
       <Label htmlFor={id} title={debugLabel} className="cursor-pointer">
         <Icons.Bug className={cn("h-5 w-5", isDebugMode ? "text-destructive" : "text-muted-foreground")} />
       </Label>
@@ -49,6 +58,39 @@ export function Navbar() {
       />
     </div>
   );
+
+  const renderGameActions = (isMobileContext: boolean = false) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className={cn(isMobileContext ? "w-full justify-start px-3 py-2 text-sm font-medium" : "", "relative")}>
+          {isMobileContext ? (
+             <>
+              <Icons.SaveGame className="mr-3 h-5 w-5" /> Game Actions
+             </>
+          ) : (
+            <MoreVertical className="h-5 w-5" />
+          )}
+          <span className="sr-only">Game Actions</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={isMobileContext ? "start" : "end"} className="w-56">
+        <DropdownMenuItem onClick={saveGame} disabled={!isGameLoaded}>
+          <Icons.SaveGame className="mr-2 h-4 w-4" />
+          <span>Save Game</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={loadGame}>
+          <Icons.LoadGame className="mr-2 h-4 w-4" />
+          <span>Load Game</span>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={resetGameData} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+          <Icons.ResetGame className="mr-2 h-4 w-4" />
+          <span>Reset Game Data</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -77,15 +119,13 @@ export function Navbar() {
           ))}
         </nav>
 
-        {/* Debug Toggle for Desktop */}
-        <div className="ml-auto hidden md:flex items-center">
-            {renderDebugToggle(debugToggleIdDesktop, false)}
+        <div className="ml-auto hidden md:flex items-center space-x-2">
+          {renderDebugToggle(debugToggleIdDesktop)}
+          {renderGameActions()}
         </div>
 
 
-        <div className="flex items-center justify-end md:hidden"> {/* Adjusted md:hidden */}
-          {/* Debug Toggle for Mobile */}
-          {renderDebugToggle(debugToggleIdMobile, true)}
+        <div className="flex items-center justify-end md:hidden ml-auto">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
@@ -95,14 +135,14 @@ export function Navbar() {
             </SheetTrigger>
             <SheetContent side="right" className="w-[240px] p-0">
               <div className="p-4">
-                <Link href="/" className="flex items-center space-x-2 mb-6" onClick={() => setMobileMenuOpen(false)}>
+                <Link href="/" className="flex items-center space-x-2 mb-4" onClick={() => setMobileMenuOpen(false)}>
                   <Icons.Logo className="h-6 w-6 text-primary" />
                   <span className="font-headline text-lg font-bold">
                     Orbling Conquest
                   </span>
                 </Link>
               </div>
-              <nav className="flex flex-col space-y-2 px-4">
+              <nav className="flex flex-col space-y-1 px-2">
                 {navItems.map((item) => (
                   <Link
                     key={item.href}
@@ -119,6 +159,13 @@ export function Navbar() {
                     <span>{item.title}</span>
                   </Link>
                 ))}
+                <DropdownMenuSeparator className="my-2"/>
+                <div className="px-3 py-2">
+                    {renderDebugToggle(debugToggleIdMobile)}
+                </div>
+                <div className="px-1 py-1"> {/* Adjusted padding for mobile dropdown trigger */}
+                 {renderGameActions(true)}
+                </div>
               </nav>
             </SheetContent>
           </Sheet>

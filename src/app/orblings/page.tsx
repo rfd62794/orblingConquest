@@ -6,13 +6,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, Zap, HeartHandshake, CheckCircle, XCircle } from "lucide-react"; 
+import { Users, Zap, HeartHandshake, CheckCircle, XCircle } from "lucide-react";
 import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useOrblings } from "@/contexts/OrblingsContext";
+import { useGameData } from "@/contexts/GameDataContext"; // Changed from useOrblings
 import { EditableName } from "@/components/ui/editable-name";
-import { ConditionalImage } from "@/components/ui/conditional-image"; // Import ConditionalImage
+import { ConditionalImage } from "@/components/ui/conditional-image";
 
 const getRoleIcon = (role: string) => {
   switch (role) {
@@ -26,9 +26,15 @@ const getRoleIcon = (role: string) => {
 };
 
 export default function OrblingsPage() {
-  const { playerOrblings, updateOrblingName, toggleActivePartyMember } = useOrblings();
+  const { gameData, updateOrblingName, toggleActivePartyMember, isGameLoaded } = useGameData(); // Use useGameData
+  const { playerOrblings } = gameData;
+
   const activeParty = playerOrblings.filter(orbling => orbling.isActivePartyMember);
   const activePartyCount = activeParty.length;
+
+  if (!isGameLoaded) {
+    return <div className="container mx-auto p-8 text-center">Loading Orbling data...</div>;
+  }
 
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -55,19 +61,19 @@ export default function OrblingsPage() {
               {activeParty.length > 0 ? activeParty.map(orbling => (
                 <Card key={orbling.id} className="overflow-hidden flex flex-col">
                   <div className="relative h-40 w-full">
-                    <ConditionalImage // Use ConditionalImage
-                      src={orbling.imageUrl} 
-                      alt={orbling.name} 
+                    <ConditionalImage
+                      src={orbling.imageUrl}
+                      alt={orbling.name}
                       fill
                       style={{ objectFit: "cover" }}
-                      data-ai-hint={orbling.imageHint} 
+                      data-ai-hint={orbling.imageHint}
                     />
                   </div>
                   <CardHeader>
                     <CardTitle className="font-headline flex items-center">
                       {getRoleIcon(orbling.role)}
-                      <EditableName 
-                        initialName={orbling.name} 
+                      <EditableName
+                        initialName={orbling.name}
                         onSave={(newName) => updateOrblingName(orbling.id, newName)}
                         textClassName="text-2xl font-semibold leading-none tracking-tight"
                         inputClassName="text-2xl"
@@ -92,7 +98,7 @@ export default function OrblingsPage() {
                     </div>
                     <div className="space-y-0.5">
                        <span>RP: {orbling.rp}</span>
-                       <Progress value={(orbling.rp / 50) * 100} className="h-2" />
+                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming max RP for progress is 50 */}
                     </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
@@ -142,7 +148,7 @@ export default function OrblingsPage() {
             </CardContent>
           </Card>
         </TabsContent>
-        
+
         <TabsContent value="collection">
           <Card>
             <CardHeader>
@@ -151,17 +157,17 @@ export default function OrblingsPage() {
             </CardHeader>
             <CardContent className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {playerOrblings.map(orbling => (
-                <Card 
-                  key={orbling.id} 
+                <Card
+                  key={orbling.id}
                   className={`overflow-hidden text-center flex flex-col ${orbling.isActivePartyMember ? 'border-primary ring-2 ring-primary' : ''}`}
                 >
                    <div className="relative h-32 w-full">
-                    <ConditionalImage // Use ConditionalImage
-                      src={orbling.imageUrl} 
-                      alt={orbling.name} 
+                    <ConditionalImage
+                      src={orbling.imageUrl}
+                      alt={orbling.name}
                       fill
                       style={{ objectFit: "cover" }}
-                      data-ai-hint={orbling.imageHint} 
+                      data-ai-hint={orbling.imageHint}
                     />
                      {orbling.isActivePartyMember && (
                         <Badge className="absolute top-2 right-2 bg-primary/80 backdrop-blur-sm text-primary-foreground">Active</Badge>
@@ -170,8 +176,8 @@ export default function OrblingsPage() {
                   <CardHeader className="p-3">
                     <CardTitle className="font-headline text-base flex items-center justify-center">
                       {getRoleIcon(orbling.role)}
-                      <EditableName 
-                        initialName={orbling.name} 
+                      <EditableName
+                        initialName={orbling.name}
                         onSave={(newName) => updateOrblingName(orbling.id, newName)}
                         textClassName="text-base"
                         inputClassName="text-base"
@@ -188,7 +194,7 @@ export default function OrblingsPage() {
                       onClick={() => toggleActivePartyMember(orbling.id)}
                       disabled={!orbling.isActivePartyMember && activePartyCount >= 3}
                     >
-                      {orbling.isActivePartyMember ? 
+                      {orbling.isActivePartyMember ?
                         <><XCircle className="mr-2 h-4 w-4" />Remove from Active</> :
                         <><CheckCircle className="mr-2 h-4 w-4" />Add to Active</>
                       }
