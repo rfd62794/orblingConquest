@@ -1,3 +1,4 @@
+
 # Orbling Conquest - MVP Game Design Document
 
 ## 1. Game Overview
@@ -5,7 +6,7 @@
 *   **Genre:** Turn-Based Role-Playing Game (RPG)
 *   **Platform:** Platform-agnostic (focus on Web/Desktop for MVP)
 *   **Target Audience:** Fans of classic JRPGs (e.g., Dragon Quest), monster-collecting games, and strategic team-building.
-*   **Game Concept:** The player has crash-landed on an uncharted planet populated by magical creatures called Orblings. Using the technology within their crashed ship as a mobile "Synthesis Lab," the player must research, train, and breed Orblings to survive and thrive. The MVP is centered on a tight, satisfying core loop of Battle -> Train -> Breed.
+*   **Game Concept:** The player's vessel crash-lands on an uncharted planet. The central, surviving section of the ship becomes wedged in the only entrance to a natural sanctuary, transforming it into a traversable barrier and the player's initial base of operations – the "Synthesis Lab." The player must research, train, and breed the native Orblings to survive and thrive. The MVP is centered on a tight, satisfying core loop of Battle -> Train -> Breed. (See `docs/lore_design_doc.md` for a detailed account of the crash.)
 
 ## 2. Core Gameplay Mechanics
 ### 2.1 Battle System
@@ -95,6 +96,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
     *   **Drops:** Charged Crystal Shard (for Mage Core crafting).
 
 ## 4. World & Lore (MVP Focus)
+*   **The Crash:** The player's spacecraft experiences a catastrophic failure, crash-landing on an uncharted alien planet. The central, most durable section of the ship becomes wedged into the sole entrance of a natural, amphitheater-like sanctuary. This wreckage, while a barrier, also becomes a forced passage, its damaged but functional doors now controlling access. The ship's interior, particularly the "Synthesis Lab," forms the player's initial base of operations. (For a detailed narrative of the crash, see `docs/lore_design_doc.md`.)
 *   **Genus Orbus:** The scientific classification for all orb-like beings.
 *   **Species Orbling:** The adaptable species the player raises. For the MVP, this is the only species encountered.
 *   **The Rumor:** NPCs (potentially the ship's computer) might mention anomalies suggesting other Orbus species ("Magma," "Primal") in distant regions, setting up future content.
