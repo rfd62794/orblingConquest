@@ -65,27 +65,31 @@ interface OrblingBattleCardProps {
   isSelected?: boolean;
   isTargetable?: boolean;
   isDefeated?: boolean;
+  isCurrentActor?: boolean;
 }
 
-function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefeated }: OrblingBattleCardProps) {
-  const cardClasses = `flex flex-col items-center p-3 bg-card/80 shadow-md transition-all
+function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefeated, isCurrentActor }: OrblingBattleCardProps) {
+  const cardClasses = `flex items-center p-2 bg-card/80 shadow-md transition-all w-64 md:w-72
     ${isDefeated ? 'opacity-50 grayscale' : ''}
     ${isTargetable ? 'cursor-pointer ring-2 ring-accent hover:ring-primary' : ''}
     ${isSelected ? 'ring-2 ring-primary scale-105' : ''}
+    ${isCurrentActor && !isDefeated ? 'ring-2 ring-yellow-400 border-yellow-400' : ''}
   `;
 
   return (
     <Card className={cardClasses} onClick={isDefeated ? undefined : onClick}>
-      <Image src={orbling.imageUrl} alt={orbling.name} width={64} height={64} className="rounded-md mb-2" data-ai-hint={orbling.imageHint} />
-      <p className="font-semibold text-sm flex items-center gap-1">{getRoleIcon(orbling.role)} {orbling.name}</p>
-      <Badge variant={orbling.isPlayer ? "default" : "destructive"} className="text-xs mb-1">{orbling.role}</Badge>
-      <div className="w-full text-xs space-y-1">
-        <div className="flex items-center justify-between"><span>HP:</span><span>{orbling.currentHp}/{orbling.maxHp}</span></div>
-        <Progress value={(orbling.currentHp/orbling.maxHp)*100} className="h-1.5" indicatorClassName={orbling.isPlayer ? "bg-primary" : "bg-destructive"} />
-        <div className="flex items-center justify-between"><span>MP:</span><span>{orbling.currentMp}/{orbling.maxMp}</span></div>
-        <Progress value={(orbling.currentMp/orbling.maxMp)*100} className="h-1.5 bg-blue-500/50" indicatorClassName="bg-blue-500"/>
+      <Image src={orbling.imageUrl} alt={orbling.name} width={56} height={56} className="rounded-md mr-2 flex-shrink-0" data-ai-hint={orbling.imageHint} />
+      <div className="flex-grow space-y-1">
+        <p className="font-semibold text-sm flex items-center gap-1">{getRoleIcon(orbling.role)} {orbling.name}</p>
+        <Badge variant={orbling.isPlayer ? "default" : "destructive"} className="text-xs mb-0.5">{orbling.role}</Badge>
+        <div className="w-full text-xs space-y-0.5">
+          <div className="flex items-center justify-between"><span>HP:</span><span>{orbling.currentHp}/{orbling.maxHp}</span></div>
+          <Progress value={(orbling.currentHp/orbling.maxHp)*100} className="h-1" indicatorClassName={orbling.isPlayer ? "bg-primary" : "bg-destructive"} />
+          <div className="flex items-center justify-between"><span>MP:</span><span>{orbling.currentMp}/{orbling.maxMp}</span></div>
+          <Progress value={(orbling.currentMp/orbling.maxMp)*100} className="h-1 bg-blue-500/50" indicatorClassName="bg-blue-500"/>
+        </div>
+        {isDefeated && <p className="text-xs text-destructive-foreground mt-1 bg-destructive/80 px-1 rounded-sm">Defeated</p>}
       </div>
-      {isDefeated && <p className="text-xs text-destructive-foreground mt-1 bg-destructive/80 px-1 rounded-sm">Defeated</p>}
     </Card>
   )
 }
@@ -101,6 +105,7 @@ export default function BattlePage() {
   const [isTargeting, setIsTargeting] = useState(false);
   const [gameOver, setGameOver] = useState<"player_win" | "enemy_win" | null>(null);
   const [showActionButtons, setShowActionButtons] = useState(false);
+  const [roundCount, setRoundCount] = useState(1);
 
   const initializeBattle = useCallback(() => {
     const pParty = initialPlayerPartyData.map(o => ({ ...o, currentHp: o.hp, currentMp: o.mp, isPlayer: true }));
@@ -117,6 +122,7 @@ export default function BattlePage() {
     setIsTargeting(false);
     setGameOver(null);
     setShowActionButtons(false);
+    setRoundCount(1);
   }, []);
 
   useEffect(() => {
@@ -124,7 +130,7 @@ export default function BattlePage() {
   }, [initializeBattle]);
 
   const addLogMessage = useCallback((message: string) => {
-    setBattleLog(prev => [message, ...prev.slice(0, 19)]); // Keep last 20 messages
+    setBattleLog(prev => [message, ...prev.slice(0, 19)]); 
   }, []);
 
   const handleNextTurn = useCallback(() => {
@@ -157,10 +163,11 @@ export default function BattlePage() {
     }
     
     if (nextOrblingFound) {
+      if (nextIndex < currentTurnIndex) { // Full round completed
+        setRoundCount(prev => prev + 1);
+      }
       setCurrentTurnIndex(nextIndex);
     } else {
-      // This case should ideally not happen if win/loss is checked correctly
-      // However, as a fallback, determine winner based on remaining living orblings
       const stillLivingPlayers = turnQueue.filter(o => o.isPlayer && o.currentHp > 0).length > 0;
       setGameOver(stillLivingPlayers ? "player_win" : "enemy_win");
     }
@@ -185,7 +192,6 @@ export default function BattlePage() {
 
     const damage = Math.max(1, attacker.atk - target.def);
     addLogMessage(`${attacker.name} attacks ${target.name} for ${damage} damage!`);
-    // Player attacks an enemy, so target.isPlayer is false.
     updateOrblingHP(target.id, damage, target.isPlayer); 
     
     setTurnQueue(prev => prev.map(o => o.id === target.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
@@ -207,7 +213,6 @@ export default function BattlePage() {
     const damage = Math.max(1, enemy.atk - randomTarget.def);
     
     addLogMessage(`${enemy.name} attacks ${randomTarget.name} for ${damage} damage!`);
-    // Enemy attacks a player, so randomTarget.isPlayer is true.
     updateOrblingHP(randomTarget.id, damage, randomTarget.isPlayer);
 
     setTurnQueue(prev => prev.map(o => o.id === randomTarget.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
@@ -249,12 +254,13 @@ export default function BattlePage() {
   };
 
   const onTargetSelect = (target: Orbling) => {
-    if (!activePlayerOrbling || !isTargeting || target.currentHp <= 0 || gameOver) return;
+    if (!activePlayerOrbling || !isTargeting || target.currentHp <= 0 || gameOver || target.isPlayer) return;
     setSelectedTarget(target);
     handlePlayerAttack(activePlayerOrbling, target);
   };
   
-  const currentActorName = turnQueue[currentTurnIndex]?.name || "Someone";
+  const currentActor = turnQueue[currentTurnIndex];
+  const currentActorName = currentActor?.name || "Someone";
 
 
   if (turnQueue.length === 0) {
@@ -285,34 +291,53 @@ export default function BattlePage() {
             </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
-          <div className="relative aspect-[16/7] bg-background border-2 border-dashed border-border rounded-lg flex items-end justify-around p-4 overflow-hidden">
-            <div className="flex gap-2 sm:gap-4 z-10">
+          <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg flex items-center justify-between p-4 overflow-hidden">
+            <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {playerParty.map((orbling) => (
                 <OrblingBattleCard 
                   key={orbling.id} 
                   orbling={orbling} 
                   isDefeated={orbling.currentHp <= 0}
+                  isCurrentActor={currentActor?.id === orbling.id}
                 />
               ))}
             </div>
             
-            <div className="absolute inset-0 flex items-center justify-center">
-                <p className="font-headline text-4xl text-muted-foreground/50 transform -skew-y-6">VS</p>
+            <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
+                <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
+                    <p className="font-headline text-xl mb-1">Round: {roundCount}</p>
+                    <p className="text-xs font-semibold mb-1">Turn Order:</p>
+                    <div className="flex flex-col gap-0.5 text-xs">
+                        {turnQueue.map((o, index) => (
+                           o.currentHp > 0 &&
+                            <span 
+                                key={o.id} 
+                                className={`
+                                    ${index === currentTurnIndex ? 'font-bold text-primary' : 'text-muted-foreground'}
+                                    ${o.currentHp <= 0 ? 'line-through opacity-60' : ''}
+                                `}
+                            >
+                                {o.name} ({o.isPlayer ? 'P' : 'E'})
+                            </span>
+                        ))}
+                    </div>
+                </div>
             </div>
 
-            <div className="flex gap-2 sm:gap-4 z-10">
+            <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {enemyParty.map((orbling) => (
                  <OrblingBattleCard 
                     key={orbling.id} 
                     orbling={orbling} 
                     isDefeated={orbling.currentHp <= 0}
-                    isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0}
+                    isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer}
                     isSelected={selectedTarget?.id === orbling.id}
                     onClick={() => onTargetSelect(orbling)}
+                    isCurrentActor={currentActor?.id === orbling.id}
                 />
               ))}
             </div>
-             <Image src="https://placehold.co/1200x350.png" alt="Battle Arena Background" layout="fill" objectFit="cover" className="opacity-20" data-ai-hint="battle arena fantasy" />
+             <Image src="https://placehold.co/1200x400.png" alt="Battle Arena Background" layout="fill" objectFit="cover" className="opacity-20 -z-10" data-ai-hint="battle arena fantasy" />
           </div>
           <Separator className="my-6" />
            {gameOver && (
