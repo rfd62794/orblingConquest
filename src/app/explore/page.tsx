@@ -54,30 +54,48 @@ export default function ExplorePage() {
   const hasAnyHealthyOrblingInActiveParty = activePartyFromContext.some(o => o.currentHp > 0);
 
   const handleStartExploring = () => {
+    console.log("[ExplorePage] handleStartExploring triggered.");
+    console.log("[ExplorePage] isGameLoaded:", isGameLoaded);
+    console.log("[ExplorePage] activePartyFromContext.length:", activePartyFromContext.length);
+    console.log("[ExplorePage] isTeamWiped:", isTeamWiped);
+    console.log("[ExplorePage] hasAnyHealthyOrblingInActiveParty:", hasAnyHealthyOrblingInActiveParty);
+    // For more detail on party health:
+    activePartyFromContext.forEach(o => {
+      console.log(`[ExplorePage] Orbling ${o.name} (ID: ${o.id}): HP = ${o.currentHp}/${o.stats.hp}, Active = ${o.isActivePartyMember}`);
+    });
+
+
     if (!isGameLoaded) {
       toast({ title: "Game Not Ready", description: "Game data is still loading. Please wait a moment.", variant: "destructive" });
+      console.log("[ExplorePage] Aborted: Game not loaded.");
       return;
     }
     if (isTeamWiped) {
       toast({ title: "Party Defeated", description: "Your active Orblings are all defeated. Rest them at the Sanctuary.", variant: "destructive" });
+      console.log("[ExplorePage] Aborted: Team wiped.");
       return;
     }
     if (activePartyFromContext.length === 0) {
       toast({ title: "No Active Party", description: "Please select an active party in the Orbling Sanctuary.", variant: "destructive" });
+      console.log("[ExplorePage] Aborted: No active party.");
       return;
     }
     if (!hasAnyHealthyOrblingInActiveParty) {
       toast({ title: "Party Exhausted", description: "All active Orblings have 0 HP. Rest them before exploring.", variant: "destructive" });
+      console.log("[ExplorePage] Aborted: Party exhausted (no healthy orblings).");
       return;
     }
 
+    console.log("[ExplorePage] All pre-checks passed. Calling initializeBattle().");
     setPostBattleMessage(null);
-    // initializeBattle in useBattleLogic already uses currentAreaWins to determine enemy types
     const battleInitializedSuccessfully = initializeBattle();
+    console.log("[ExplorePage] initializeBattle() returned:", battleInitializedSuccessfully);
+
     if (battleInitializedSuccessfully) {
+      console.log("[ExplorePage] Battle initialized successfully. Setting isActivelyExploring to true.");
       setIsActivelyExploring(true);
     } else {
-      // This case might be redundant if initializeBattle always returns true or handles its own errors.
+      console.log("[ExplorePage] Battle initialization failed. Showing 'Exploration Failed' toast.");
       toast({ title: "Exploration Failed", description: "Could not start exploration. Ensure party is healthy and selected.", variant: "destructive" });
       setIsActivelyExploring(false);
     }
@@ -386,6 +404,7 @@ export default function ExplorePage() {
     </div>
   );
 }
+    
     
 
     
