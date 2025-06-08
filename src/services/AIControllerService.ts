@@ -1,9 +1,8 @@
 // src/services/AIControllerService.ts
-import { useBattleStateStore, Orbling } from '../services/BattleStateService';
-import { useBattleStateStore } from '../services/BattleStateService';
+import { useBattleStateStore, type Orbling } from '../services/BattleStateService';
 import { ActionExecutionService } from '../services/ActionExecutionService'; // Assuming this exists
 import { SkillExecutionService } from '../services/SkillExecutionService'; // Assuming this exists
-import { Orbling } from './BattleStateService'; // Assuming Orbling type is exported
+// Orbling type is already imported from BattleStateService
 
 /**
  * Service responsible for determining and executing actions for AI-controlled combatants.
@@ -47,7 +46,8 @@ export class AIControllerService {
 
       // Placeholder for executing action (e.g., basic attack)
       // This will be replaced with actual logic to choose between basic attack and skills
-      this.actionExecutionService.executeBasicAttack(combatant, randomTarget);
+      // Assuming actionExecutionService has a method like performAttackLogic
+      this.actionExecutionService.performAttackLogic(combatant, randomTarget);
 
     } else {
       console.log(`AIControllerService: No living targets found for ${combatant.name}.`);
