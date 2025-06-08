@@ -2,6 +2,7 @@
 "use client";
 
 import Image from "next/image";
+import React, { useRef } from "react"; // Import useRef
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Icons } from "@/components/icons";
@@ -9,8 +10,9 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import React from "react";
-import { useBattleLogic, Orbling as BattleOrbling } from "@/hooks/useBattleLogic"; // Updated import
+import { useBattleLogic, Orbling as BattleOrbling } from "@/hooks/useBattleLogic"; 
+import { EditableName, EditableNameHandles } from "@/components/ui/editable-name"; // Import EditableNameHandles
+
 
 // Helper to get role icon, can stay in UI component
 const getRoleIcon = (role: string) => {
@@ -26,15 +28,16 @@ const getRoleIcon = (role: string) => {
 };
 
 interface OrblingBattleCardProps {
-  orbling: BattleOrbling; // Use BattleOrbling type from hook
+  orbling: BattleOrbling; 
   onClick?: () => void;
   isSelected?: boolean;
   isTargetable?: boolean;
   isDefeated?: boolean;
   isCurrentActor?: boolean;
+  updateOrblingName: (orblingId: number, newName: string) => void; // Add this prop
 }
 
-function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefeated, isCurrentActor }: OrblingBattleCardProps) {
+function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefeated, isCurrentActor, updateOrblingName }: OrblingBattleCardProps) {
   const cardClasses = `flex items-center p-2 bg-card/80 shadow-md transition-all w-64 md:w-72
     ${isDefeated ? 'opacity-50 grayscale' : ''}
     ${isTargetable ? 'cursor-pointer ring-2 ring-accent hover:ring-primary' : ''}
@@ -42,11 +45,34 @@ function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefea
     ${isCurrentActor && !isDefeated ? 'ring-2 ring-yellow-400 border-yellow-400' : ''}
   `;
 
+  const editableNameRef = useRef<EditableNameHandles>(null);
+
+  const handleEditIconClick = (event: React.MouseEvent) => {
+    event.stopPropagation(); // Prevent card's onClick if any
+    editableNameRef.current?.startEditing();
+  };
+
   return (
     <Card className={cardClasses} onClick={isDefeated || !isTargetable ? undefined : onClick}>
       <Image src={orbling.imageUrl} alt={orbling.name} width={56} height={56} className="rounded-md mr-2 flex-shrink-0" data-ai-hint={orbling.imageHint} />
       <div className="flex-grow space-y-1">
-        <p className="font-semibold text-sm flex items-center gap-1">{getRoleIcon(orbling.role)} {orbling.name}</p>
+        <div className="font-semibold text-sm flex items-center gap-1">
+          {getRoleIcon(orbling.role)}
+          <EditableName
+            initialName={orbling.name}
+            onSave={(newName) => updateOrblingName(orbling.id, newName)}
+            textClassName="text-sm"
+            inputClassName="text-sm"
+            disabled={!orbling.isPlayer || isDefeated}
+            externalTriggerRef={orbling.isPlayer ? editableNameRef : undefined}
+          />
+          {orbling.isPlayer && !isDefeated && (
+            <Icons.PencilIcon
+              className="h-3 w-3 text-muted-foreground hover:text-primary cursor-pointer ml-1"
+              onClick={handleEditIconClick}
+            />
+          )}
+        </div>
         <Badge variant={orbling.isPlayer ? "default" : "destructive"} className="text-xs mb-0.5">{orbling.role}</Badge>
         <div className="w-full text-xs space-y-0.5">
           <div className="flex items-center justify-between"><span>HP:</span><span>{orbling.currentHp}/{orbling.maxHp}</span></div>
@@ -66,7 +92,6 @@ export default function BattlePage() {
     enemyParty,
     battleLog,
     turnQueue,
-    // currentTurnIndex, // Not directly used by UI, but currentActorForDisplay is
     activePlayerOrbling,
     selectedTarget,
     isTargeting,
@@ -77,6 +102,7 @@ export default function BattlePage() {
     onAttackClick,
     onTargetSelect,
     currentActorForDisplay,
+    updateOrblingName, // Get this from the hook
   } = useBattleLogic();
   
   const currentActorName = currentActorForDisplay?.name || "Someone";
@@ -117,6 +143,7 @@ export default function BattlePage() {
                   orbling={orbling} 
                   isDefeated={orbling.currentHp <= 0}
                   isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
+                  updateOrblingName={updateOrblingName} // Pass down
                 />
               ))}
             </div>
@@ -150,6 +177,7 @@ export default function BattlePage() {
                     isSelected={selectedTarget?.id === orbling.id && !gameOver}
                     onClick={() => onTargetSelect(orbling)}
                     isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
+                    updateOrblingName={updateOrblingName} // Pass down (though won't be used for enemies)
                 />
               ))}
             </div>

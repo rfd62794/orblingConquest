@@ -1,10 +1,14 @@
 
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useImperativeHandle } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button'; // Optional: for a save button
 import { Check, X } from 'lucide-react';
+
+export interface EditableNameHandles {
+  startEditing: () => void;
+}
 
 interface EditableNameProps {
   initialName: string;
@@ -13,6 +17,7 @@ interface EditableNameProps {
   inputClassName?: string;
   inputContainerClassName?: string;
   disabled?: boolean;
+  externalTriggerRef?: React.Ref<EditableNameHandles>;
 }
 
 export const EditableName: React.FC<EditableNameProps> = ({
@@ -22,6 +27,7 @@ export const EditableName: React.FC<EditableNameProps> = ({
   inputClassName,
   inputContainerClassName,
   disabled = false,
+  externalTriggerRef,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [currentName, setCurrentName] = useState(initialName);
@@ -37,6 +43,14 @@ export const EditableName: React.FC<EditableNameProps> = ({
       inputRef.current.select();
     }
   }, [isEditing]);
+
+  useImperativeHandle(externalTriggerRef, () => ({
+    startEditing: () => {
+      if (!disabled) {
+        setIsEditing(true);
+      }
+    }
+  }));
 
   const handleSave = () => {
     if (currentName.trim() !== '') {
@@ -59,6 +73,12 @@ export const EditableName: React.FC<EditableNameProps> = ({
       handleCancel();
     }
   };
+
+  const handleClickToEdit = () => {
+    if (!disabled) {
+      setIsEditing(true);
+    }
+  }
 
   if (disabled) {
     return <span className={textClassName}>{currentName}</span>;
@@ -90,11 +110,11 @@ export const EditableName: React.FC<EditableNameProps> = ({
 
   return (
     <span
-      onClick={() => setIsEditing(true)}
+      onClick={handleClickToEdit}
       className={`${textClassName} cursor-pointer hover:bg-muted/50 p-1 -m-1 rounded-sm transition-colors`}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setIsEditing(true);}}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleClickToEdit();}}
     >
       {currentName}
     </span>
