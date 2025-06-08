@@ -6,7 +6,7 @@
 *   **Genre:** Turn-Based Role-Playing Game (RPG)
 *   **Platform:** Platform-agnostic (focus on Web/Desktop for MVP)
 *   **Target Audience:** Fans of classic JRPGs (e.g., Dragon Quest), monster-collecting games, and strategic team-building.
-*   **Game Concept:** The player's vessel crash-lands on an uncharted planet. The central, surviving section of the ship becomes wedged in the only entrance to a natural sanctuary, transforming it into a traversable barrier and the player's initial base of operations – the "Synthesis Lab." The player must research, train, and breed the native Orblings to survive and thrive. The MVP is centered on a tight, satisfying core loop of Battle -> Train -> Breed. (See `lore_design_doc.md` for a detailed account of the crash.)
+*   **Game Concept:** The player's vessel crash-lands on an uncharted planet. The central, surviving section of the ship becomes wedged in the only entrance to a natural sanctuary, transforming it into a traversable barrier. The player repurposes a section of this wreckage (e.g., an advanced fabrication bay) into their initial base of operations – the "Synthesis Lab." The player must research, train, and breed the native Orblings encountered in the sanctuary to survive and thrive. The MVP is centered on a tight, satisfying core loop of Battle -> Train -> Breed. (See `docs/design/lore_design_doc.md` for broader world details and `docs/design/crash_and_sanctuary_lore.md` for a detailed account of the crash.)
 
 ## 2. Core Gameplay Mechanics
 ### 2.1 Battle System
@@ -96,10 +96,10 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
     *   **Drops:** Charged Crystal Shard (for Mage Core crafting).
 
 ## 4. World & Lore (MVP Focus)
-*   **The Crash:** The player's spacecraft experiences a catastrophic failure, crash-landing on an uncharted alien planet. The central, most durable section of the ship becomes wedged into the sole entrance of a natural, amphitheater-like sanctuary. This wreckage, while a barrier, also becomes a forced passage, its damaged but functional doors now controlling access. The ship's interior, particularly the "Synthesis Lab," forms the player's initial base of operations. (For a detailed narrative of the crash, see `lore_design_doc.md`.)
-*   **Genus Orbus:** The scientific classification for all orb-like beings.
-*   **Species Orbling:** The adaptable species the player raises. For the MVP, this is the only species encountered.
-*   **The Rumor:** NPCs (potentially the ship's computer) might mention anomalies suggesting other Orbus species ("Magma," "Primal") in distant regions, setting up future content.
+*   **The Crash & The Lab:** The player's spacecraft experiences a catastrophic failure, crash-landing on an uncharted alien planet. The central, most durable section of the ship becomes wedged into the sole entrance of a natural, amphitheater-like sanctuary. This wreckage, while a barrier, also becomes a forced passage. The player repurposes a functional area within the ship's remains (e.g., its fabrication bay) into the "Synthesis Lab," their initial base of operations.
+*   **Genus Orbus & Orblings:** The scientific classification for all orb-like beings is "Genus Orbus." The specific adaptable species the player raises is the "Orbling."
+*   **The Rumor:** NPCs (potentially the ship's computer or recovered data logs) might mention anomalies suggesting other Orbus species (e.g., "Magma," "Primal") in distant regions, setting up future content.
+*   **Further Details:** For a comprehensive understanding of the game's backstory, world, and the events of the crash, refer to the main **`docs/design/lore_design_doc.md`** and the detailed **`docs/design/crash_and_sanctuary_lore.md`**.
 
 ## 5. MVP Feature Scope
 **Features to INCLUDE:**
@@ -117,4 +117,3 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   Grid-Based Movement
 *   Complex Crafting/Base Building
 *   Dispatch Missions
-

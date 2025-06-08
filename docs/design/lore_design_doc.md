@@ -1,25 +1,35 @@
 
 # Orbling Conquest - Lore Design Document
 
-## The Crash and the New Traversable Barrier
+## 1. Introduction
+Orbling Conquest begins as the player's interstellar vessel suffers a catastrophic failure, leading to a crash landing on an uncharted, alien planet. As the sole (or primary) survivor, the player must leverage their skills, salvaged technology from the wreckage, and the unique capabilities of the planet's native lifeforms—the Orblings—to survive, understand their new environment, and ultimately thrive.
 
-The natural amphitheater stood as before: a majestic ring of towering rock pillars guarding a secluded clearing. The only opening, a narrow fissure on its southern face, offered a single, slender path into the tranquil space.
+## 2. The Planet
+The planet, currently designated Xylos (or simply "the uncharted planet"), is a world teeming with diverse ecosystems, unknown dangers, and mysterious ancient remnants. Its atmosphere is breathable for humans, but its flora and fauna are entirely alien. Initial scans before the crash were incomplete, hinting at varied biomes ranging from lush jungles and arid deserts to volcanic plains and crystalline caves, many of which are yet to be explored.
 
-Then came the vessel’s desperate descent, a fiery streak against the backdrop of the sky. It hurtled towards the southern gap, its demise seemingly inevitable. The impact was cataclysmic, a raw, tearing sound as metal met stone. Debris rained down, and the ground shuddered violently.
+## 3. Genus Orbus & The Orblings
+*   **Genus Orbus:** The broad scientific classification given to all orb-like, sentient or semi-sentient beings discovered (or hypothesized) on Xylos. These creatures share a common, roughly spherical core body structure but can vary wildly in elemental affinity, abilities, and evolutionary paths.
+*   **Species Orbling:** The primary species of Genus Orbus that the player interacts with. Orblings are remarkably adaptable and possess an innate ability to resonate with and internalize different forms of energy and information. This adaptability is key to their survival and is the foundation upon which the "Role Core" system is built. They are initially encountered as somewhat 'blank slates' elementally, their potential unlocked and guided by the player.
 
-But the ship, while grievously damaged, hadn't completely disintegrated upon impact. Instead, its midsection, remarkably intact despite the surrounding devastation, had become wedged firmly within the narrow opening. The force of the crash had compressed the jagged rock walls around this section of the hull, embedding it like a cork in a bottle.
+## 4. The Crash & The Sanctuary
+The player's vessel crash-landed, with its central section becoming wedged in the only entrance to a natural, amphitheater-like sanctuary. This event dramatically altered the local landscape, turning the wreckage into a traversable barrier and chokepoint.
+*(For a detailed, moment-by-moment account of the crash and the formation of this unique location, please see **crash_and_sanctuary_lore.md**.)*
 
-Now, the southern entrance was no longer an open pathway. It was dominated by the mangled but structurally sound remains of the spacecraft. The impact had sheared off the fore and aft sections, scattering debris both inside and outside the rock enclosure. However, the central part of the ship, improbably, remained somewhat whole, its internal structure twisted but recognizable. Within this relatively preserved section, the ship's advanced research and fabrication unit, miraculously still partially powered, would soon be repurposed by the crash survivor as the "Synthesis Lab" – a beacon of hope and ingenuity.
+## 5. The "Fabrication Bay" (The Future Synthesis Lab)
+Within the most intact section of the crashed ship lies what appears to have been an advanced fabrication bay or a multi-purpose research module. Miraculously, some of its core systems, including material analysis and micro-fabrication tools, are partially powered or repairable. The player, leveraging their knowledge and resourcefulness, repurposes this area into their primary base of operations. It's here they begin to research the Orblings, develop Role Cores, and eventually unlock the secrets of "Synthesis." This repurposed facility becomes known as the **Synthesis Lab**.
 
-Crucially, this central section of the spacecraft had retained its primary access points: heavy, reinforced doors on what were now the eastern and western faces of the barrier. To enter or exit the enclosed clearing, one would now have to approach the wreckage, navigate the jagged edges of the impact zone, and pass through the ship itself.
+## 6. The Player's Initial State & Encountering Orblings
+As the survivor assesses their situation and ventures from the wreckage into the newly formed sanctuary, they encounter the native Orblings for the first time. These creatures, curious and perhaps cautious, are the key to survival.
 
-The eastern door, facing outwards from the circle of pillars, was battered and scorched, but its emergency override was still functional, allowing for a slow, grinding opening and closing. Stepping through this portal meant crossing the ruined interior of the ship – a space filled with sparking wires, groaning metal, and the lingering smell of ozone and burnt fuel – before reaching the western door.
+To bridge the initial gameplay (where the player starts with a capable team) with this discovery narrative:
+It's envisioned that the player, using the salvaged technology in the Fabrication Bay (soon to be Synthesis Lab), quickly devises and creates rudimentary **Role Cores**. These devices, when equipped by an Orbling, help focus its innate adaptability, nudging it towards specific combat roles (Tank, Striker, Support). The player manages to guide and form a bond with an initial group of these newly encountered Orblings, equipping them with these first-generation Role Cores. This initial team becomes crucial for defense, resource gathering, and further exploration of the immediate surroundings.
 
-The western door, opening into the inner clearing, was in slightly better condition. Though dented and warped, its mechanisms were still responsive. Emerging from this side, one would find themselves within the **natural sanctuary**, now forever marked by the scars of the crash. It was here, within this sheltered haven, that the first signs of the planet's unique, orb-like inhabitants – the Orblings – became apparent, skittering amidst the alien flora.
+*(This explains the player's starting team without needing them to be part of the ship's original manifest, aligning with the "native Orblings" concept from the GDD.)*
 
-The crashed spaceship, therefore, wasn't just a blockage; it was a forced passage. The security barrier was the ship itself – its durable hull and functioning (albeit damaged) doors now controlled access to the once-open gap. Anyone wishing to enter or leave the secluded clearing would have to traverse the alien wreckage, making it a chokepoint, a defensible position, and an undeniable testament to the violent intrusion that had forever changed the character of this natural haven.
+## 7. Future Hooks & Mysteries (MVP Hints)
+*   **The Rumor of Other Orbus Species**: As per the GDD, NPCs (perhaps the ship's computer or recovered data logs) might hint at the existence of other, more specialized Orbus species in distant or hidden regions of Xylos, such as "Magma Orbus" or "Primal Orbus." This sets the stage for future content and more diverse creature encounters.
+*   **The Origin of Role Cores**: While the player initially fabricates simple Role Cores, they might later discover that the concept or even ancient examples of such items pre-date their arrival, hinting at a deeper history or a natural evolutionary process of the Orblings.
+*   **The Planet's Secrets**: Xylos is ancient. What caused the ship to crash? Are there other sentient species? What are the strange energy signatures detected by the ship moments before system failure? These questions can form the basis of a larger narrative arc.
+*   **Orbling Evolution & Ascension**: The "Orbus/Ascension" system, though excluded from MVP, is a significant future lore point, suggesting Orblings can achieve higher states of being or power.
 
-With the ship crippled and escape impossible, understanding and perhaps even allying with these strange new lifeforms seemed the only path to survival in this alien world. The Synthesis Lab would be key.
-
-*(Further details about the ship's original purpose, the protagonist's mission, the nature of the planet, and the discovery of Orblings will be expanded here.)*
-
+*(This document will be expanded as the game's narrative and world develop beyond the MVP scope.)*
