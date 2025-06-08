@@ -101,7 +101,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   **The Rumor:** NPCs (potentially the ship's computer or recovered data logs) might mention anomalies suggesting other Orbus species (e.g., "Magma," "Primal") in distant regions, setting up future content.
 *   **First Exploration Zone: The Glade:** The initial explorable zone accessible from the Synthesis Lab is "The Glade." This area is a relatively sheltered part of the larger sanctuary, featuring a series of distinct battle encounters.
     *   **Initial Encounters:** The very first encounters in The Glade will feature weak, low-level enemies (e.g., Level 1-2 Basic Orblings, which can be conceptually referred to as "Wild Slimes" or similar basic fauna).
-    *   **Progression & Difficulty:** As the player progresses through The Glade, they will face approximately 10 distinct battle encounters. These encounters will gradually increase in difficulty, introducing more varied enemy types (Warrior Orblings, Knight Orblings, etc.) and more complex enemy party compositions.
+    *   **Progression & Difficulty:** Players progress through The Glade by winning battles. After achieving 10 victories within The Glade, they are considered to have mastered its initial challenges. Subsequent explorations will feature more formidable enemy groups, simulating progression to a tougher part of The Glade or the unlocking of a new tier of encounters. This is tracked by a 'current area wins' counter. The Glade will feature approximately 10 distinct battle encounters of increasing difficulty, introducing more varied enemy types (Warrior Orblings, Knight Orblings, etc.) and more complex enemy party compositions as the player progresses their 'current area wins'.
 *   **Further Details:** For a comprehensive understanding of the game's backstory, world, and the events of the crash, refer to the main **`docs/design/lore_design_doc.md`** and the detailed **`docs/design/crash_and_sanctuary_lore.md`**.
 
 
@@ -114,7 +114,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   **Breeding:** Basic system with stat averaging and the defined RP/Compatibility inheritance.
 *   **Crafting & Economy:** Simple gold and material system tied to enemy drops.
 *   **Enemies:** A small variety of 5-8 enemy types mirroring player roles, including low-level Basic Orblings for initial encounters.
-*   **First Area ("The Glade"):** Basic implementation with initial encounters featuring weak enemies, progressing towards ~10 total encounters of increasing difficulty.
+*   **First Area ("The Glade"):** Basic implementation with initial encounters featuring weak enemies, progressing towards ~10 total encounters of increasing difficulty based on 'current area wins'.
 
 **Features to EXCLUDE from MVP:**
 *   The "Orbus/Ascension" System
@@ -124,7 +124,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   Dispatch Missions
 *   Advanced Enemy AI (beyond basic role-specific attacks)
 *   Multiple distinct explorable areas or biomes beyond "The Glade"
-*   Complex encounter selection or map-based exploration system within The Glade (MVP will use a simplified progression).
+*   Complex encounter selection or map-based exploration system within The Glade (MVP will use a simplified progression based on wins).
 
 ## 6. MVP Milestones & Future Scope
 
@@ -145,10 +145,10 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
     *   Player can craft at least 2 MVP Role Cores using gathered materials.
     *   Basic UI for equipping Role Cores onto Orblings (modifying their role and stats).
 4.  **M4: "The Glade" - First Exploration Zone (Initial Implementation):**
-    *   Implement progression through the first 2-3 encounters in "The Glade."
-    *   First encounter: Very weak "Basic Orbling" enemies (e.g., "Wild Slimes").
-    *   Subsequent encounters: Gradually introduce slightly stronger enemies or different Basic Orbling compositions.
-    *   Player can successfully complete or be defeated within these initial Glade encounters.
+    *   Implement progression through the first 2-3 encounter difficulties in "The Glade" based on 'current area wins'.
+    *   First encounter set (wins < 10): Very weak "Basic Orbling" enemies (e.g., "Wild Slimes").
+    *   Second encounter set (wins >= 10): Slightly stronger/more varied enemies (e.g., L3 mixed roles).
+    *   Player can successfully complete or be defeated within these initial Glade encounter sets.
 5.  **M5: Basic Breeding System (Core Functionality):**
     *   UI for selecting two parent Orblings.
     *   Child Orbling generated with averaged base stats and growth potentials.
@@ -158,7 +158,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
     *   Functional and intuitive UI for all core systems implemented in MVP.
     *   Robust save/load functionality.
     *   Error handling and bug fixing across the application.
-    *   Initial pass on game balance (XP/RP rates, enemy stats for early Glade, core power).
+    *   Initial pass on game balance (XP/RP rates, enemy stats for Glade tiers, core power).
 
 ### 6.2 Key Features Excluded from MVP (Reiteration)
 *   The "Orbus/Ascension" System
@@ -167,7 +167,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   Advanced crafting, base building, or resource management beyond Role Cores
 *   Dispatch missions or asynchronous gameplay elements
 *   Complex enemy AI or varied skill usage by enemies
-*   Full implementation of all 10 Glade encounters with diverse enemy types.
+*   Full implementation of all 10 distinct encounter variations in "The Glade".
 *   Multiple distinct explorable areas or biomes beyond "The Glade"
 
 ### 6.3 Potential Post-MVP Features
@@ -175,7 +175,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   Advanced skill trees and more complex abilities.
 *   Deeper crafting systems (consumables, equipment, augments).
 *   New explorable zones with unique enemies and challenges.
-*   Full implementation of all encounters in "The Glade" and new zones.
+*   Full implementation of all encounters in "The Glade" and new zones with more granular progression.
 *   Story progression and quests.
 *   The Orbus/Ascension system for advanced Orbling evolution.
 *   PvP or asynchronous multiplayer features.
