@@ -25,7 +25,6 @@ function FeatureCard({ title, description, href, icon: Icon, imageSrc, imageAlt,
             src={imageSrc}
             alt={imageAlt}
             fill
-            // sizes prop removed for now to avoid warnings if not full viewport width
             style={{ objectFit: "cover" }} 
             data-ai-hint={imageHint}
           />
@@ -62,7 +61,6 @@ export default function HomePage() {
             src="https://placehold.co/1200x400.png"
             alt="Orbling Conquest hero image"
             fill
-            sizes="100vw" 
             style={{ objectFit: "cover" }} 
             data-ai-hint="alien planet landscape ruins"
             priority
