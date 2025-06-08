@@ -77,14 +77,14 @@ function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefea
   `;
 
   return (
-    <Card className={cardClasses} onClick={isDefeated ? undefined : onClick}>
+    <Card className={cardClasses} onClick={isDefeated || !isTargetable ? undefined : onClick}>
       <Image src={orbling.imageUrl} alt={orbling.name} width={56} height={56} className="rounded-md mr-2 flex-shrink-0" data-ai-hint={orbling.imageHint} />
       <div className="flex-grow space-y-1">
         <p className="font-semibold text-sm flex items-center gap-1">{getRoleIcon(orbling.role)} {orbling.name}</p>
         <Badge variant={orbling.isPlayer ? "default" : "destructive"} className="text-xs mb-0.5">{orbling.role}</Badge>
         <div className="w-full text-xs space-y-0.5">
           <div className="flex items-center justify-between"><span>HP:</span><span>{orbling.currentHp}/{orbling.maxHp}</span></div>
-          <Progress value={(orbling.currentHp/orbling.maxHp)*100} className="h-1" indicatorClassName={orbling.isPlayer ? "bg-primary" : "bg-destructive"} />
+          <Progress value={(orbling.currentHp/orbling.maxHp)*100} className="h-1" indicatorClassName={orbling.isPlayer ? "bg-green-500" : "bg-red-500"} />
           <div className="flex items-center justify-between"><span>MP:</span><span>{orbling.currentMp}/{orbling.maxMp}</span></div>
           <Progress value={(orbling.currentMp/orbling.maxMp)*100} className="h-1 bg-blue-500/50" indicatorClassName="bg-blue-500"/>
         </div>
@@ -163,11 +163,18 @@ export default function BattlePage() {
     }
     
     if (nextOrblingFound) {
-      if (nextIndex < currentTurnIndex) { // Full round completed
+      if (nextIndex < currentTurnIndex && currentTurnIndex !== 0) { 
         setRoundCount(prev => prev + 1);
+      } else if (nextIndex === 0 && currentTurnIndex === turnQueue.length -1) {
+        setRoundCount(prev => prev + 1);
+      } else if (turnQueue.filter(o => o.currentHp > 0).length === turnQueue.length && nextIndex < currentTurnIndex ) {
+         setRoundCount(prev => prev + 1);
       }
       setCurrentTurnIndex(nextIndex);
     } else {
+      // This case should ideally be covered by the gameOver checks above
+      // If no living orblings found for next turn, it implies game should be over.
+      // But if somehow reached, determine winner based on remaining parties.
       const stillLivingPlayers = turnQueue.filter(o => o.isPlayer && o.currentHp > 0).length > 0;
       setGameOver(stillLivingPlayers ? "player_win" : "enemy_win");
     }
@@ -205,6 +212,7 @@ export default function BattlePage() {
 
     const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
     if (livingPlayerOrblings.length === 0) {
+      // This check might be redundant if handleNextTurn covers it, but good for safety.
       handleNextTurn(); 
       return;
     }
@@ -225,6 +233,13 @@ export default function BattlePage() {
     if (gameOver || turnQueue.length === 0) return;
 
     const currentOrbling = turnQueue[currentTurnIndex];
+    // If currentOrbling is undefined (e.g., turnQueue is empty after filtering), bail
+    if (!currentOrbling) {
+        // This might indicate an issue if gameOver isn't set but no current orbling can be found
+        console.error("Current Orbling is undefined in turn effect, but not game over.");
+        return;
+    }
+
     if (currentOrbling.currentHp <= 0) {
       handleNextTurn(); 
       return;
@@ -233,8 +248,9 @@ export default function BattlePage() {
     addLogMessage(`It's ${currentOrbling.name}'s turn.`);
     if (currentOrbling.isPlayer) {
       setActivePlayerOrbling(currentOrbling);
-      setShowActionButtons(true);
-      setIsTargeting(false);
+      if (!isTargeting) { 
+        setShowActionButtons(true);
+      }
     } else {
       setActivePlayerOrbling(null);
       setShowActionButtons(false);
@@ -243,7 +259,7 @@ export default function BattlePage() {
       }, 1000);
       return () => clearTimeout(enemyActionTimeout);
     }
-  }, [currentTurnIndex, turnQueue, gameOver, addLogMessage, handleEnemyTurn, handleNextTurn]);
+  }, [currentTurnIndex, turnQueue, gameOver, addLogMessage, handleEnemyTurn, handleNextTurn, isTargeting]);
 
 
   const onAttackClick = () => {
@@ -259,11 +275,11 @@ export default function BattlePage() {
     handlePlayerAttack(activePlayerOrbling, target);
   };
   
-  const currentActor = turnQueue[currentTurnIndex];
+  const currentActor = turnQueue.length > 0 && currentTurnIndex < turnQueue.length ? turnQueue[currentTurnIndex] : null;
   const currentActorName = currentActor?.name || "Someone";
 
 
-  if (turnQueue.length === 0) {
+  if (turnQueue.length === 0 && !gameOver) { // Added !gameOver to prevent flashing "Loading battle..." after game ends
     return <div className="container mx-auto p-8 text-center">Loading battle...</div>;
   }
 
@@ -286,8 +302,8 @@ export default function BattlePage() {
             </CardTitle>
             <CardDescription>
                 {isTargeting ? `Select a target for ${activePlayerOrbling?.name}.` : 
-                 !gameOver ? `${currentActorName}'s turn.` : 
-                 "The battle has concluded."}
+                 !gameOver && currentActor ? `${currentActorName}'s turn.` : 
+                 gameOver ? "The battle has concluded." : "Preparing..."}
             </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
@@ -298,7 +314,7 @@ export default function BattlePage() {
                   key={orbling.id} 
                   orbling={orbling} 
                   isDefeated={orbling.currentHp <= 0}
-                  isCurrentActor={currentActor?.id === orbling.id}
+                  isCurrentActor={currentActor?.id === orbling.id && !gameOver}
                 />
               ))}
             </div>
@@ -311,9 +327,9 @@ export default function BattlePage() {
                         {turnQueue.map((o, index) => (
                            o.currentHp > 0 &&
                             <span 
-                                key={o.id} 
+                                key={`${o.id}-turnqueue`} 
                                 className={`
-                                    ${index === currentTurnIndex ? 'font-bold text-primary' : 'text-muted-foreground'}
+                                    ${index === currentTurnIndex && !gameOver ? 'font-bold text-primary' : 'text-muted-foreground'}
                                     ${o.currentHp <= 0 ? 'line-through opacity-60' : ''}
                                 `}
                             >
@@ -330,10 +346,10 @@ export default function BattlePage() {
                     key={orbling.id} 
                     orbling={orbling} 
                     isDefeated={orbling.currentHp <= 0}
-                    isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer}
-                    isSelected={selectedTarget?.id === orbling.id}
+                    isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer && !gameOver}
+                    isSelected={selectedTarget?.id === orbling.id && !gameOver}
                     onClick={() => onTargetSelect(orbling)}
-                    isCurrentActor={currentActor?.id === orbling.id}
+                    isCurrentActor={currentActor?.id === orbling.id && !gameOver}
                 />
               ))}
             </div>
@@ -352,13 +368,18 @@ export default function BattlePage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">
-                {activePlayerOrbling && !gameOver ? `Your Turn: ${activePlayerOrbling.name}` : isTargeting ? `Targeting...` : gameOver ? "Battle Over" : "Enemy Turn"}
+                {activePlayerOrbling && !gameOver && !isTargeting ? `Your Turn: ${activePlayerOrbling.name}` : 
+                 isTargeting && !gameOver && activePlayerOrbling ? `Targeting for ${activePlayerOrbling.name}...` : 
+                 gameOver ? "Battle Over" : 
+                 currentActor && !currentActor.isPlayer && !gameOver ? `Enemy Turn: ${currentActor.name}`:
+                 "Awaiting Action"}
             </CardTitle>
             <CardDescription>
               {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." : 
-               isTargeting && !gameOver ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
+               isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
                gameOver ? (gameOver === "player_win" ? "Congratulations!" : "Better luck next time!") :
-               "The enemy is contemplating their move..."}
+               currentActor && !currentActor.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
+               "Select an action."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
