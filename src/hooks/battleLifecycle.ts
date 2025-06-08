@@ -16,29 +16,29 @@ export const mapContextOrblingToBattleOrblingUtil = (co: ContextPlayerOrbling): 
 });
 
 
-export const checkAndHandleGameOverLogic = (battleState: BattleStateReturnType, isGameLoaded: boolean): boolean => {
+export const checkAndHandleGameOverLogic = (battleState: BattleStateReturnType, gameDataContext: GameDataContextType): boolean => {
   const {
     playerParty, enemyParty, gameOver, setGameOver,
     initialBattleSetupDoneRef, setShowActionButtons, setActivePlayerOrbling, setIsTargeting,
     clearAllActionTimeouts, isProcessingTurnRef, isHandlingActionDelayRef, setBattleLog
   } = battleState;
+  const { isGameLoaded } = gameDataContext;
 
-  if (!initialBattleSetupDoneRef.current && !isGameLoaded) return false; // Don't check if not setup AND not loaded (prevents premature game over on init)
-  if (!initialBattleSetupDoneRef.current && isGameLoaded && playerParty.length === 0 && enemyParty.length === 0) return false; // Empty battle not yet started
+
+  if (!initialBattleSetupDoneRef.current && !isGameLoaded) return false;
+  if (!initialBattleSetupDoneRef.current && isGameLoaded && playerParty.length === 0 && enemyParty.length === 0) return false;
+
 
   const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
   const livingEnemyOrblings = enemyParty.filter(o => o.currentHp > 0);
   let newGameOverState: "player_win" | "enemy_win" | null = null;
 
-  // Check for enemy win (player party wiped)
   if (playerParty.length > 0 && livingPlayerOrblings.length === 0) {
     newGameOverState = "enemy_win";
   }
-  // Check for player win (enemy party wiped, but player still has living members)
   else if (enemyParty.length > 0 && livingEnemyOrblings.length === 0 && playerParty.length > 0 && livingPlayerOrblings.length > 0) {
     newGameOverState = "player_win";
   }
-  // Handle case where battle might start with no healthy players (e.g., from Explore page check)
   else if (initialBattleSetupDoneRef.current && playerParty.length > 0 && livingPlayerOrblings.length === 0 && enemyParty.length > 0) {
      newGameOverState = "enemy_win";
   }
@@ -67,11 +67,10 @@ export const handleBattleOutcomeLogic = (
   const { gameData, awardBattleRewards, updatePlayerOrblingBattleStats, incrementCurrentAreaWins } = gameDataContext;
   const { playerOrblings: contextPlayerOrblings } = gameData;
 
-  // Only process if game is over and outcome hasn't been set yet for this instance of game over
   if (gameOver && !currentBattleOutcome && initialPlayerPartyIdsRef.current.length > 0) {
     if (gameOver === "player_win") {
       incrementCurrentAreaWins();
-      const participatingPlayerOrblings = playerParty.filter(p => initialPlayerPartyIdsRef.current.includes(p.id));
+      const participatingPlayerOrblings = playerParty.filter(p => initialPlayerPartyIdsRef.current.includes(p.id) && p.currentHp > 0);
 
       if (participatingPlayerOrblings.length > 0) {
         const rewardsToAward = participatingPlayerOrblings.map(o => ({
@@ -86,14 +85,13 @@ export const handleBattleOutcomeLogic = (
           individualResults: results
         });
       } else {
-        addLogMessageUtil("Victory, but no original player Orblings were eligible for rewards.", setBattleLog);
+        addLogMessageUtil("Victory, but no conscious player Orblings were eligible for rewards.", setBattleLog);
         setBattleOutcome({ totalXpAwarded: 0, totalRpAwarded: 0, individualResults: [] });
       }
-    } else { // Enemy win
-      setBattleOutcome(null); // Clear outcome on loss
+    } else {
+      setBattleOutcome(null);
     }
 
-    // Persist HP/MP for all player orblings that started the battle
     initialPlayerPartyIdsRef.current.forEach(orblingId => {
       const battleVersion = playerParty.find(p => p.id === orblingId);
       const contextOrbling = contextPlayerOrblings.find(co => co.id === orblingId);
@@ -101,7 +99,6 @@ export const handleBattleOutcomeLogic = (
       const finalMp = battleVersion?.currentMp ?? contextOrbling?.currentMp ?? 0;
       updatePlayerOrblingBattleStats(orblingId, finalHp, finalMp);
     });
-    // initialPlayerPartyIdsRef.current = []; // Consider clearing if it causes issues, but generally okay to keep for one post-battle phase
   } else if (gameOver && !currentBattleOutcome && initialPlayerPartyIdsRef.current.length === 0) {
     setBattleOutcome(null);
     addLogMessageUtil("Battle concluded without initial player party.", setBattleLog);
@@ -111,25 +108,17 @@ export const handleBattleOutcomeLogic = (
 export const initializeBattleLogic = (
   battleState: BattleStateReturnType,
   gameDataContext: GameDataContextType,
-  toast: ToastFunction,
-  advanceTurnFunc: () => void
+  toast: ToastFunction
+  // Removed advanceTurnFunc as it will be called by the orchestrator
 ): boolean => {
   const {
-    clearAllActionTimeouts, isProcessingTurnRef, isHandlingActionDelayRef, setIsAutoBattleEnabled,
     setBattleOutcome, setBattleLog, setPlayerParty, setEnemyParty, setTurnQueue,
     setCurrentTurnIndex, setRoundCount, setActivePlayerOrbling, setSelectedTarget,
     setIsTargeting, setGameOver, setShowActionButtons, currentActorForDisplayRef,
-    initialBattleSetupDoneRef, initialPlayerPartyIdsRef, isAutoProcessingCurrentActorRef
+    initialPlayerPartyIdsRef
   } = battleState;
   const { gameData, isGameLoaded } = gameDataContext;
   const { playerOrblings: contextPlayerOrblings, currentAreaWins } = gameData;
-
-  initialBattleSetupDoneRef.current = false;
-  clearAllActionTimeouts();
-  isProcessingTurnRef.current = false;
-  isHandlingActionDelayRef.current = false;
-  isAutoProcessingCurrentActorRef.current = false;
-  setIsAutoBattleEnabled(false);
 
   setBattleOutcome(null);
   setBattleLog([]);
@@ -141,11 +130,10 @@ export const initializeBattleLogic = (
     addLogMessageUtil("No healthy active Orblings in your party!", setBattleLog);
     toast({ title: "No Healthy Party Members", description: "Select healthy Orblings or rest your party.", variant: "destructive" });
     setPlayerParty([]); setEnemyParty([]); setTurnQueue([]); setCurrentTurnIndex(-1);
-    setRoundCount(1); setActivePlayerOrbling(null); setSelectedTarget(null);
+    setRoundCount(0); setActivePlayerOrbling(null); setSelectedTarget(null);
     setIsTargeting(false); setGameOver("enemy_win"); setShowActionButtons(false);
     currentActorForDisplayRef.current = null;
-    initialBattleSetupDoneRef.current = true;
-    return false;
+    return false; // Indicate failure
   }
 
   const pParty = healthyActiveContextOrblings.slice(0, 3).map(mapContextOrblingToBattleOrblingUtil);
@@ -181,18 +169,17 @@ export const initializeBattleLogic = (
     .sort((a, b) => b.spd - a.spd);
   setTurnQueue(allOrblingsForFirstTurn);
 
-  setCurrentTurnIndex(-1); // Will be advanced to 0 by advanceTurnFunc
+  setCurrentTurnIndex(-1);
   setActivePlayerOrbling(null);
   setSelectedTarget(null);
   setIsTargeting(false);
   setShowActionButtons(false);
   currentActorForDisplayRef.current = null;
   setGameOver(null);
-  setRoundCount(0); // Will become 1 after first advanceTurnFunc which increments it
-  addLogMessageUtil("Battle started!", setBattleLog);
+  setRoundCount(0); // Round will become 1 after the first advanceTurn call
+  addLogMessageUtil("Battle started! Preparing first round...", setBattleLog);
 
-  initialBattleSetupDoneRef.current = true;
-  isProcessingTurnRef.current = true;
-  advanceTurnFunc();
-  return true;
+  // DO NOT call advanceTurnFunc() here
+  // DO NOT set initialBattleSetupDoneRef.current here
+  return true; // Indicate success
 };
