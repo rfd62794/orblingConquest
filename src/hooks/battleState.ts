@@ -1,0 +1,131 @@
+
+"use client";
+
+// It's better to have Orbling and BattleOutcome types defined in a central place (e.g., types/battle.ts or within useBattleLogic.ts itself if it's the primary consumer)
+// For now, we'll assume these types are imported or defined elsewhere.
+// Let's define them here for clarity if they are not strictly from useBattleLogic's internal scope.
+
+export interface OrblingStats {
+  hp: number; maxHp: number; mp: number; maxMp: number;
+  atk: number; def: number; matk: number; mdef: number; spd: number;
+}
+
+export interface Orbling extends OrblingStats {
+  id: number; name: string; role: string; isPlayer: boolean;
+  currentHp: number; currentMp: number; level: number;
+}
+
+export interface BattleOutcome { // Assuming LevelUpResult is defined in GameDataContext
+  totalXpAwarded: number; totalRpAwarded: number;
+  individualResults: any[]; // Replace 'any' with 'LevelUpResult' from GameDataContext if possible
+}
+
+
+import { useState, useEffect, useCallback, useRef }  from "react";
+
+export interface BattleStateReturnType {
+  playerParty: Orbling[];
+  setPlayerParty: React.Dispatch<React.SetStateAction<Orbling[]>>;
+  enemyParty: Orbling[];
+  setEnemyParty: React.Dispatch<React.SetStateAction<Orbling[]>>;
+  battleLog: string[];
+  setBattleLog: React.Dispatch<React.SetStateAction<string[]>>;
+  turnQueue: Orbling[];
+  setTurnQueue: React.Dispatch<React.SetStateAction<Orbling[]>>;
+  currentTurnIndex: number;
+  setCurrentTurnIndex: React.Dispatch<React.SetStateAction<number>>;
+  roundCount: number;
+  setRoundCount: React.Dispatch<React.SetStateAction<number>>;
+  gameOver: "player_win" | "enemy_win" | null;
+  setGameOver: React.Dispatch<React.SetStateAction<"player_win" | "enemy_win" | null>>;
+  battleOutcome: BattleOutcome | null;
+  setBattleOutcome: React.Dispatch<React.SetStateAction<BattleOutcome | null>>;
+  activePlayerOrbling: Orbling | null;
+  setActivePlayerOrbling: React.Dispatch<React.SetStateAction<Orbling | null>>;
+  selectedTarget: Orbling | null;
+  setSelectedTarget: React.Dispatch<React.SetStateAction<Orbling | null>>;
+  isTargeting: boolean;
+  setIsTargeting: React.Dispatch<React.SetStateAction<boolean>>;
+  showActionButtons: boolean;
+  setShowActionButtons: React.Dispatch<React.SetStateAction<boolean>>;
+  isAutoBattleEnabled: boolean;
+  setIsAutoBattleEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+  currentActorForDisplayRef: React.MutableRefObject<Orbling | null>;
+  isProcessingTurnRef: React.MutableRefObject<boolean>;
+  isHandlingActionDelayRef: React.MutableRefObject<boolean>;
+  isAutoProcessingCurrentActorRef: React.MutableRefObject<boolean>;
+  initialBattleSetupDoneRef: React.MutableRefObject<boolean>;
+  initialPlayerPartyIdsRef: React.MutableRefObject<number[]>;
+  playerActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
+  enemyActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
+  autoBattleActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
+  clearAllActionTimeouts: () => void;
+}
+
+export function useBattleState(): BattleStateReturnType {
+  const [playerParty, setPlayerParty] = useState<Orbling[]>([]);
+  const [enemyParty, setEnemyParty] = useState<Orbling[]>([]);
+  const [battleLog, setBattleLog] = useState<string[]>([]);
+  const [turnQueue, setTurnQueue] = useState<Orbling[]>([]);
+  const [currentTurnIndex, setCurrentTurnIndex] = useState(-1);
+  const [roundCount, setRoundCount] = useState(1);
+  const [gameOver, setGameOver] = useState<"player_win" | "enemy_win" | null>(null);
+  const [battleOutcome, setBattleOutcome] = useState<BattleOutcome | null>(null);
+
+  const [activePlayerOrbling, setActivePlayerOrbling] = useState<Orbling | null>(null);
+  const [selectedTarget, setSelectedTarget] = useState<Orbling | null>(null);
+  const [isTargeting, setIsTargeting] = useState(false);
+  const [showActionButtons, setShowActionButtons] = useState(false);
+  const [isAutoBattleEnabled, setIsAutoBattleEnabled] = useState(false);
+
+  const currentActorForDisplayRef = useRef<Orbling | null>(null);
+  const isProcessingTurnRef = useRef(false);
+  const isHandlingActionDelayRef = useRef(false);
+  const isAutoProcessingCurrentActorRef = useRef(false);
+  const initialBattleSetupDoneRef = useRef(false);
+  const initialPlayerPartyIdsRef = useRef<number[]>([]);
+
+  const playerActionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const enemyActionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const autoBattleActionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const clearAllActionTimeouts = useCallback(() => {
+    if (playerActionTimeoutRef.current) clearTimeout(playerActionTimeoutRef.current);
+    if (enemyActionTimeoutRef.current) clearTimeout(enemyActionTimeoutRef.current);
+    if (autoBattleActionTimeoutRef.current) clearTimeout(autoBattleActionTimeoutRef.current);
+    playerActionTimeoutRef.current = null;
+    enemyActionTimeoutRef.current = null;
+    autoBattleActionTimeoutRef.current = null;
+  }, []);
+
+   useEffect(() => {
+    return () => clearAllActionTimeouts();
+  }, [clearAllActionTimeouts]);
+
+
+  return {
+    playerParty, setPlayerParty,
+    enemyParty, setEnemyParty,
+    battleLog, setBattleLog,
+    turnQueue, setTurnQueue,
+    currentTurnIndex, setCurrentTurnIndex,
+    roundCount, setRoundCount,
+    gameOver, setGameOver,
+    battleOutcome, setBattleOutcome,
+    activePlayerOrbling, setActivePlayerOrbling,
+    selectedTarget, setSelectedTarget,
+    isTargeting, setIsTargeting,
+    showActionButtons, setShowActionButtons,
+    isAutoBattleEnabled, setIsAutoBattleEnabled,
+    currentActorForDisplayRef,
+    isProcessingTurnRef,
+    isHandlingActionDelayRef,
+    isAutoProcessingCurrentActorRef,
+    initialBattleSetupDoneRef,
+    initialPlayerPartyIdsRef,
+    playerActionTimeoutRef,
+    enemyActionTimeoutRef,
+    autoBattleActionTimeoutRef,
+    clearAllActionTimeouts,
+  };
+}
