@@ -46,7 +46,7 @@ interface GameDataContextType {
   resetGameData: () => void;
   updateOrblingName: (orblingId: number, newName: string) => void;
   toggleActivePartyMember: (orblingId: number) => void;
-  updatePlayerMaterialQuantity: (materialName: string, quantityChange: number) => boolean; 
+  updatePlayerMaterialQuantity: (materialName: string, quantityChange: number) => boolean;
   getMaterialQuantity: (materialName: string) => number;
   updatePlayerOrblingBattleStats: (orblingId: number, finalHp: number, finalMp: number) => void;
   restAllOrblings: () => void;
@@ -59,7 +59,7 @@ const GAME_DATA_STORAGE_KEY = 'orblingConquest_gameData';
 // --- Initial Data ---
 const initialPlayerOrblings: PlayerOrbling[] = [
   {
-    id: 1, name: "Valiant", role: "Knight", level: 5, xp: 60, rp: 12,
+    id: 1, name: "Valiant", role: "Knight", level: 5, xp: 0, rp: 5,
     stats: { hp: 120, mp: 30, atk: 25, def: 45, matk: 10, mdef: 25, spd: 15 },
     currentHp: 120, currentMp: 30,
     roleCore: "Knight Core", growthPotentials: { hp: "High", def: "High", atk: "Average"},
@@ -67,7 +67,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
     isActivePartyMember: true,
   },
   {
-    id: 2, name: "Fury", role: "Warrior", level: 6, xp: 30, rp: 15,
+    id: 2, name: "Fury", role: "Warrior", level: 5, xp: 0, rp: 5,
     stats: { hp: 100, mp: 20, atk: 50, def: 30, matk: 5, mdef: 15, spd: 25 },
     currentHp: 100, currentMp: 20,
     roleCore: "Warrior Core", growthPotentials: { atk: "High", hp: "Average", spd: "Average"},
@@ -75,7 +75,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
     isActivePartyMember: true,
   },
   {
-    id: 3, name: "Hawkeye", role: "Archer", level: 4, xp: 80, rp: 10,
+    id: 3, name: "Hawkeye", role: "Archer", level: 5, xp: 0, rp: 5,
     stats: { hp: 80, mp: 40, atk: 35, def: 20, matk: 20, mdef: 20, spd: 40 },
     currentHp: 80, currentMp: 40,
     roleCore: "Archer Core", growthPotentials: { spd: "High", atk: "Average", mp: "Average"},
@@ -83,7 +83,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
     isActivePartyMember: true,
   },
   {
-    id: 4, name: "Mystico", role: "Mage", level: 5, xp: 45, rp: 18,
+    id: 4, name: "Mystico", role: "Mage", level: 5, xp: 0, rp: 5,
     stats: { hp: 70, mp: 80, atk: 10, def: 15, matk: 45, mdef: 35, spd: 20 },
     currentHp: 70, currentMp: 80,
     roleCore: "Mage Core", growthPotentials: { matk: "High", mp: "High", mdef: "Average"},
@@ -91,11 +91,19 @@ const initialPlayerOrblings: PlayerOrbling[] = [
     isActivePartyMember: false,
   },
   {
-    id: 5, name: "Serene", role: "Cleric", level: 4, xp: 70, rp: 16,
+    id: 5, name: "Serene", role: "Cleric", level: 5, xp: 0, rp: 5,
     stats: { hp: 90, mp: 70, atk: 15, def: 25, matk: 25, mdef: 40, spd: 18 },
     currentHp: 90, currentMp: 70,
     roleCore: "Cleric Core", growthPotentials: { mdef: "High", mp: "Average", hp: "Average"},
     imageUrl: "https://placehold.co/150x150.png", imageHint: "healing fae",
+    isActivePartyMember: false,
+  },
+  {
+    id: 6, name: "Sparky", role: "Basic Orbling", level: 5, xp: 0, rp: 2,
+    stats: { hp: 90, mp: 40, atk: 30, def: 30, matk: 30, mdef: 30, spd: 30 },
+    currentHp: 90, currentMp: 40,
+    roleCore: "Basic Core", growthPotentials: { hp: "Average", mp: "Average", atk: "Average", def: "Average", matk: "Average", mdef: "Average", spd: "Average"},
+    imageUrl: "https://placehold.co/150x150.png", imageHint: "elemental spirit",
     isActivePartyMember: false,
   },
 ];
@@ -137,12 +145,12 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
           toast({ title: "Game Data Reset", description: "Save data was incompatible. Starting fresh." });
         }
       } else {
-        setGameData(initialGameData); 
+        setGameData(initialGameData);
         toast({ title: "New Game Started", description: "No save data found. Welcome!" });
       }
     } catch (error) {
       console.error("Failed to load game data:", error);
-      setGameData(initialGameData); 
+      setGameData(initialGameData);
       toast({ title: "Load Error", description: "Could not load saved data. Starting a new game.", variant: "destructive" });
     }
     setIsGameLoaded(true);
@@ -190,6 +198,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       const currentlyActiveCount = prevData.playerOrblings.filter(o => o.isActivePartyMember).length;
 
       if (targetOrbling.isActivePartyMember) {
+        // Allow removing even if it's the last one, player can then add others
         return {
           ...prevData,
           playerOrblings: prevData.playerOrblings.map(o =>
@@ -220,11 +229,11 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     let success = false;
     setGameData(prevData => {
       const materialIndex = prevData.playerMaterials.findIndex(m => m.name === materialName);
-      if (materialIndex === -1 && quantityChange > 0) { 
+      if (materialIndex === -1 && quantityChange > 0) {
         success = true;
         return {
           ...prevData,
-          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }] 
+          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }]
         };
       }
       if (materialIndex !== -1) {
@@ -239,7 +248,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         updatedMaterials[materialIndex] = { ...updatedMaterials[materialIndex], quantity: newQuantity };
         return { ...prevData, playerMaterials: updatedMaterials };
       }
-      success = false; 
+      success = false;
       return prevData;
     });
     return success;
@@ -259,11 +268,6 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
           : orbling
       ),
     }));
-    // Save game after battle stats are updated
-    // Note: saveGame() itself is memoized, so this is okay to call.
-    // It might be better to make this save conditional or batched if called frequently.
-    // For now, saving after each battle results update seems fine.
-    // saveGame(); // Re-evaluate if this leads to too frequent saves.
   }, []);
 
 
@@ -307,3 +311,4 @@ export const useGameData = (): GameDataContextType => {
   }
   return context;
 };
+

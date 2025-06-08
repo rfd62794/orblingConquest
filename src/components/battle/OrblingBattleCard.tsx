@@ -12,14 +12,15 @@ import type { Orbling as BattleOrbling } from "@/hooks/useBattleLogic";
 
 // Helper to get role icon
 const getRoleIcon = (role: string) => {
-  const orblingRole = role.split(" ")[0];
+  const orblingRole = role.split(" ")[0]; // Handles "Basic Orbling"
   switch (orblingRole) {
     case "Knight": return <Icons.Knight className="h-4 w-4" />;
     case "Warrior": return <Icons.Warrior className="h-4 w-4" />;
     case "Archer": return <Icons.Archer className="h-4 w-4" />;
     case "Mage": return <Icons.Mage className="h-4 w-4" />;
     case "Cleric": return <Icons.Cleric className="h-4 w-4" />;
-    default: return <Icons.Orblings className="h-4 w-4" />;
+    case "Basic": return <Icons.Orblings className="h-4 w-4" />; // For "Basic Orbling"
+    default: return <Icons.Orblings className="h-4 w-4" />; // Fallback
   }
 };
 
@@ -88,3 +89,4 @@ export function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, 
     </Card>
   )
 }
+

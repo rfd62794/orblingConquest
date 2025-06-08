@@ -11,23 +11,25 @@ import { Users, Zap, HeartHandshake, CheckCircle, XCircle, BedDouble } from "luc
 import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useGameData } from "@/contexts/GameDataContext"; 
+import { useGameData } from "@/contexts/GameDataContext";
 import { EditableName } from "@/components/ui/editable-name";
 import { ConditionalImage } from "@/components/ui/conditional-image";
 
 const getRoleIcon = (role: string) => {
-  switch (role) {
+  const orblingRole = role.split(" ")[0]; // Handles "Basic Orbling"
+  switch (orblingRole) {
     case "Knight": return <Icons.Knight className="h-4 w-4 inline-block mr-1" />;
     case "Warrior": return <Icons.Warrior className="h-4 w-4 inline-block mr-1" />;
     case "Archer": return <Icons.Archer className="h-4 w-4 inline-block mr-1" />;
     case "Mage": return <Icons.Mage className="h-4 w-4 inline-block mr-1" />;
     case "Cleric": return <Icons.Cleric className="h-4 w-4 inline-block mr-1" />;
-    default: return null;
+    case "Basic": return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; // For "Basic Orbling"
+    default: return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; // Fallback
   }
 };
 
 export default function OrblingsPage() {
-  const { gameData, updateOrblingName, toggleActivePartyMember, isGameLoaded, restAllOrblings } = useGameData(); 
+  const { gameData, updateOrblingName, toggleActivePartyMember, isGameLoaded, restAllOrblings } = useGameData();
   const { playerOrblings } = gameData;
 
   const activeParty = playerOrblings.filter(orbling => orbling.isActivePartyMember);
@@ -103,12 +105,12 @@ export default function OrblingsPage() {
                     </div>
                     <Separator className="my-1" />
                     <div className="space-y-0.5">
-                       <span>XP: {orbling.xp}/100</span>
-                       <Progress value={orbling.xp} className="h-2" />
+                       <span>XP: {orbling.xp}/100</span> {/* Assuming 100 XP for next level for display */}
+                       <Progress value={(orbling.xp / 100) * 100} className="h-2" />
                     </div>
                     <div className="space-y-0.5">
                        <span>RP: {orbling.rp}</span>
-                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> 
+                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming 50 RP for some milestone */}
                     </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
@@ -234,3 +236,4 @@ export default function OrblingsPage() {
     </div>
   );
 }
+
