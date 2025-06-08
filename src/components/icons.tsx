@@ -1,6 +1,6 @@
 
 import type { LucideProps } from 'lucide-react';
-import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3, Bug, Save, UploadCloud, RotateCcw, Download } from 'lucide-react'; // Added Download
+import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3, Bug, Save, UploadCloud, RotateCcw, Download } from 'lucide-react';
 
 export const Icons = {
   Logo: (props: LucideProps) => <Gamepad2 {...props} />,
@@ -19,6 +19,18 @@ export const Icons = {
   SaveGame: Save,
   LoadGame: UploadCloud,
   ResetGame: RotateCcw,
-  Download: Download, // Added Download icon
+  Download: Download,
 };
 
+export const getRoleIconComponent = (role: string): React.ElementType => {
+  const orblingRole = role.split(" ")[0];
+  switch (orblingRole) {
+    case "Knight": return Icons.Knight;
+    case "Warrior": return Icons.Warrior;
+    case "Archer": return Icons.Archer;
+    case "Mage": return Icons.Mage;
+    case "Cleric": return Icons.Cleric;
+    case "Basic": return Icons.Orblings;
+    default: return Icons.Orblings;
+  }
+};

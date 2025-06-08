@@ -1,40 +1,28 @@
 
 "use client";
 
-import React, { useRef } from "react"; 
+import React, { useRef } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Icons } from "@/components/icons";
+import { Icons, getRoleIconComponent } from "@/components/icons"; // Updated import
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { useBattleLogic, Orbling as BattleOrbling } from "@/hooks/useBattleLogic"; 
+import { useBattleLogic, Orbling as BattleOrbling } from "@/hooks/useBattleLogic";
 import { EditableName, EditableNameHandles } from "@/components/ui/editable-name";
-import { ConditionalImage } from "@/components/ui/conditional-image"; 
+import { ConditionalImage } from "@/components/ui/conditional-image";
+import { OrblingDisplay } from "@/components/orbling/OrblingDisplay";
 
-
-// Helper to get role icon, can stay in UI component
-const getRoleIcon = (role: string) => {
-  const orblingRole = role.split(" ")[0];
-  switch (orblingRole) {
-    case "Knight": return <Icons.Knight className="h-4 w-4" />;
-    case "Warrior": return <Icons.Warrior className="h-4 w-4" />;
-    case "Archer": return <Icons.Archer className="h-4 w-4" />;
-    case "Mage": return <Icons.Mage className="h-4 w-4" />;
-    case "Cleric": return <Icons.Cleric className="h-4 w-4" />;
-    default: return <Icons.Orblings className="h-4 w-4" />;
-  }
-};
 
 interface OrblingBattleCardProps {
-  orbling: BattleOrbling; 
+  orbling: BattleOrbling;
   onClick?: () => void;
   isSelected?: boolean;
   isTargetable?: boolean;
   isDefeated?: boolean;
   isCurrentActor?: boolean;
-  updateOrblingName: (orblingId: number, newName: string) => void; 
+  updateOrblingName: (orblingId: number, newName: string) => void;
 }
 
 function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefeated, isCurrentActor, updateOrblingName }: OrblingBattleCardProps) {
@@ -48,23 +36,24 @@ function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefea
   const editableNameRef = useRef<EditableNameHandles>(null);
 
   const handleEditIconClick = (event: React.MouseEvent) => {
-    event.stopPropagation(); 
+    event.stopPropagation();
     editableNameRef.current?.startEditing();
   };
 
+  const RoleIconToRender = getRoleIconComponent(orbling.role);
+
   return (
     <Card className={cardClasses} onClick={isDefeated || !isTargetable ? undefined : onClick}>
-      <ConditionalImage 
-        src={orbling.imageUrl} 
-        alt={orbling.name} 
-        width={56} 
-        height={56} 
-        className="rounded-md mr-2 flex-shrink-0" 
-        data-ai-hint={orbling.imageHint} 
+      <OrblingDisplay
+        orbling={{name: orbling.name, role: orbling.role}}
+        width={56}
+        height={56}
+        iconSize="40%"
+        className="rounded-md mr-2 flex-shrink-0"
       />
       <div className="flex-grow space-y-1">
         <div className="font-semibold text-sm flex items-center gap-1">
-          {getRoleIcon(orbling.role)}
+          {RoleIconToRender && <RoleIconToRender className="h-4 w-4" />}
           <EditableName
             initialName={orbling.name}
             onSave={(newName) => updateOrblingName(orbling.id, newName)}
@@ -109,12 +98,12 @@ export default function BattlePage() {
     onAttackClick,
     onTargetSelect,
     currentActorForDisplay,
-    updateOrblingName, 
+    updateOrblingName,
   } = useBattleLogic();
-  
+
   const currentActorName = currentActorForDisplay?.name || "Someone";
 
-  if (playerParty.length === 0 && enemyParty.length === 0 && !gameOver) { 
+  if (playerParty.length === 0 && enemyParty.length === 0 && !gameOver) {
     return <div className="container mx-auto p-8 text-center">Initializing battle...</div>;
   }
 
@@ -136,8 +125,8 @@ export default function BattlePage() {
                 )}
             </CardTitle>
             <CardDescription>
-                {isTargeting && activePlayerOrbling ? `Select a target for ${activePlayerOrbling.name}.` : 
-                 !gameOver && currentActorForDisplay ? `${currentActorName}'s turn.` : 
+                {isTargeting && activePlayerOrbling ? `Select a target for ${activePlayerOrbling.name}.` :
+                 !gameOver && currentActorForDisplay ? `${currentActorName}'s turn.` :
                  gameOver ? "The battle has concluded." : turnQueue.length === 0 ? "Loading participants..." : "Preparing..."}
             </CardDescription>
         </CardHeader>
@@ -145,16 +134,16 @@ export default function BattlePage() {
           <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg flex items-center p-4 overflow-hidden">
             <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {playerParty.map((orbling) => (
-                <OrblingBattleCard 
-                  key={`player-${orbling.id}`} 
-                  orbling={orbling} 
+                <OrblingBattleCard
+                  key={`player-${orbling.id}`}
+                  orbling={orbling}
                   isDefeated={orbling.currentHp <= 0}
                   isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
-                  updateOrblingName={updateOrblingName} 
+                  updateOrblingName={updateOrblingName}
                 />
               ))}
             </div>
-            
+
             <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
                 {!gameOver && turnQueue.length > 0 && (
                   <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
@@ -162,8 +151,8 @@ export default function BattlePage() {
                       <p className="text-xs font-semibold mb-1">Turn Order (Living):</p>
                       <div className="flex flex-col gap-0.5 text-xs">
                           {turnQueue.filter(o => o.currentHp > 0).map((o) => (
-                              <span 
-                                  key={`${o.id}-turnqueue`} 
+                              <span
+                                  key={`${o.id}-turnqueue`}
                                   className={`
                                       ${o.id === currentActorForDisplay?.id && !gameOver ? 'font-bold text-primary' : 'text-muted-foreground'}
                                   `}
@@ -178,25 +167,25 @@ export default function BattlePage() {
 
             <div className="flex flex-col gap-2 sm:gap-3 z-10 ml-auto">
               {enemyParty.map((orbling) => (
-                 <OrblingBattleCard 
-                    key={`enemy-${orbling.id}`} 
-                    orbling={orbling} 
+                 <OrblingBattleCard
+                    key={`enemy-${orbling.id}`}
+                    orbling={orbling}
                     isDefeated={orbling.currentHp <= 0}
                     isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer && !gameOver}
                     isSelected={selectedTarget?.id === orbling.id && !gameOver}
                     onClick={() => onTargetSelect(orbling)}
                     isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
-                    updateOrblingName={updateOrblingName} 
+                    updateOrblingName={updateOrblingName}
                 />
               ))}
             </div>
-             <ConditionalImage 
-                src="https://placehold.co/1200x400.png" 
-                alt="Battle Arena Background" 
+             <ConditionalImage
+                src="https://placehold.co/1200x400.png"
+                alt="Battle Arena Background"
                 fill
-                style={{ objectFit: "cover" }} 
-                className="opacity-20 -z-10" 
-                data-ai-hint="battle arena fantasy" 
+                style={{ objectFit: "cover" }}
+                className="opacity-20 -z-10"
+                data-ai-hint="battle arena fantasy"
               />
           </div>
           <Separator className="my-6" />
@@ -207,19 +196,19 @@ export default function BattlePage() {
           )}
         </CardContent>
       </Card>
-      
+
       <div className="grid md:grid-cols-2 gap-8">
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">
-                {activePlayerOrbling && !gameOver && !isTargeting ? `Your Turn: ${activePlayerOrbling.name}` : 
-                 isTargeting && !gameOver && activePlayerOrbling ? `Targeting for ${activePlayerOrbling.name}...` : 
-                 gameOver ? "Battle Over" : 
+                {activePlayerOrbling && !gameOver && !isTargeting ? `Your Turn: ${activePlayerOrbling.name}` :
+                 isTargeting && !gameOver && activePlayerOrbling ? `Targeting for ${activePlayerOrbling.name}...` :
+                 gameOver ? "Battle Over" :
                  currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? `Enemy Turn: ${currentActorForDisplay.name}`:
                  "Awaiting Action"}
             </CardTitle>
             <CardDescription>
-              {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." : 
+              {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." :
                isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
                gameOver ? (gameOver === "player_win" ? "Congratulations! You won!" : "You were defeated. Better luck next time!") :
                currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
@@ -227,8 +216,8 @@ export default function BattlePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-             <Button 
-                className="w-full" 
+             <Button
+                className="w-full"
                 onClick={onAttackClick}
                 disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}
              >

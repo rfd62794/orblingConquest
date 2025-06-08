@@ -8,25 +8,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Users, Zap, HeartHandshake, CheckCircle, XCircle, BedDouble } from "lucide-react";
-import { Icons } from "@/components/icons";
+import { Icons, getRoleIconComponent } from "@/components/icons"; // Updated import
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useGameData } from "@/contexts/GameDataContext";
 import { EditableName } from "@/components/ui/editable-name";
-import { OrblingDisplay } from "@/components/orbling/OrblingDisplay"; // New import
-
-const getRoleIcon = (role: string) => {
-  const orblingRole = role.split(" ")[0]; 
-  switch (orblingRole) {
-    case "Knight": return <Icons.Knight className="h-4 w-4 inline-block mr-1" />;
-    case "Warrior": return <Icons.Warrior className="h-4 w-4 inline-block mr-1" />;
-    case "Archer": return <Icons.Archer className="h-4 w-4 inline-block mr-1" />;
-    case "Mage": return <Icons.Mage className="h-4 w-4 inline-block mr-1" />;
-    case "Cleric": return <Icons.Cleric className="h-4 w-4 inline-block mr-1" />;
-    case "Basic": return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; 
-    default: return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; 
-  }
-};
+import { OrblingDisplay } from "@/components/orbling/OrblingDisplay";
 
 export default function OrblingsPage() {
   const { gameData, updateOrblingName, toggleActivePartyMember, isGameLoaded, restAllOrblings } = useGameData();
@@ -61,14 +48,16 @@ export default function OrblingsPage() {
               <CardDescription>These Orblings will fight by your side. Details reflect current stats and equipped Role Core effects. Manage active members in the 'Collection' tab.</CardDescription>
             </CardHeader>
             <CardContent className="grid md:grid-cols-3 gap-4">
-              {activeParty.length > 0 ? activeParty.map(orbling => (
+              {activeParty.length > 0 ? activeParty.map(orbling => {
+                const RoleIconToRender = getRoleIconComponent(orbling.role);
+                return (
                 <Card key={orbling.id} className="overflow-hidden flex flex-col">
                   <div className="relative h-40 w-full bg-muted/30 flex items-center justify-center p-2">
                     <OrblingDisplay orbling={orbling} width={150} height={150} iconSize="25%" />
                   </div>
                   <CardHeader>
                     <CardTitle className="font-headline flex items-center">
-                      {getRoleIcon(orbling.role)}
+                      {RoleIconToRender && <RoleIconToRender className="h-4 w-4 inline-block mr-1" />}
                       <EditableName
                         initialName={orbling.name}
                         onSave={(newName) => updateOrblingName(orbling.id, newName)}
@@ -118,7 +107,7 @@ export default function OrblingsPage() {
                     <Button variant="outline" size="sm" className="w-full">View Details / Skills</Button>
                   </CardFooter>
                 </Card>
-              )) : (
+              )}) : (
                 <p className="md:col-span-3 text-center text-muted-foreground py-8">
                   No Orblings in active party. Add some from your Collection.
                 </p>
@@ -171,7 +160,9 @@ export default function OrblingsPage() {
               <CardDescription>View all Orblings. Manage your active party (max 3) from here.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {playerOrblings.map(orbling => (
+              {playerOrblings.map(orbling => {
+                const RoleIconToRender = getRoleIconComponent(orbling.role);
+                return (
                 <Card
                   key={orbling.id}
                   className={`overflow-hidden text-center flex flex-col ${orbling.isActivePartyMember ? 'border-primary ring-2 ring-primary' : ''}`}
@@ -184,7 +175,7 @@ export default function OrblingsPage() {
                   </div>
                   <CardHeader className="p-3">
                     <CardTitle className="font-headline text-base flex items-center justify-center">
-                      {getRoleIcon(orbling.role)}
+                      {RoleIconToRender && <RoleIconToRender className="h-4 w-4 inline-block mr-1" />}
                       <EditableName
                         initialName={orbling.name}
                         onSave={(newName) => updateOrblingName(orbling.id, newName)}
@@ -210,7 +201,7 @@ export default function OrblingsPage() {
                     </Button>
                   </CardFooter>
                 </Card>
-              ))}
+              )})}
                <Card className="flex items-center justify-center aspect-square border-dashed">
                   <Link href="/crafting" className="text-center">
                     <Icons.Crafting className="h-10 w-10 mx-auto text-muted-foreground mb-2" />

@@ -3,25 +3,12 @@
 
 import React, { useRef } from "react";
 import { Card } from "@/components/ui/card";
-import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { EditableName, type EditableNameHandles } from "@/components/ui/editable-name";
-import { OrblingDisplay } from "@/components/orbling/OrblingDisplay"; // New import
+import { OrblingDisplay } from "@/components/orbling/OrblingDisplay";
 import type { Orbling as BattleOrbling } from "@/hooks/useBattleLogic";
-
-const getRoleIcon = (role: string) => {
-  const orblingRole = role.split(" ")[0];
-  switch (orblingRole) {
-    case "Knight": return <Icons.Knight className="h-4 w-4" />;
-    case "Warrior": return <Icons.Warrior className="h-4 w-4" />;
-    case "Archer": return <Icons.Archer className="h-4 w-4" />;
-    case "Mage": return <Icons.Mage className="h-4 w-4" />;
-    case "Cleric": return <Icons.Cleric className="h-4 w-4" />;
-    case "Basic": return <Icons.Orblings className="h-4 w-4" />;
-    default: return <Icons.Orblings className="h-4 w-4" />;
-  }
-};
+import { getRoleIconComponent, Icons } from "@/components/icons"; // Updated import
 
 export interface OrblingBattleCardProps {
   orbling: BattleOrbling;
@@ -48,18 +35,20 @@ export function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, 
     editableNameRef.current?.startEditing();
   };
 
+  const RoleIconToRender = getRoleIconComponent(orbling.role);
+
   return (
     <Card className={cardClasses} onClick={isDefeated || !isTargetable ? undefined : onClick}>
-      <OrblingDisplay 
-        orbling={{name: orbling.name, role: orbling.role}} 
-        width={56} 
-        height={56} 
-        iconSize="40%" // Slightly larger icon for battle cards
-        className="rounded-md mr-2 flex-shrink-0" 
+      <OrblingDisplay
+        orbling={{name: orbling.name, role: orbling.role}}
+        width={56}
+        height={56}
+        iconSize="40%"
+        className="rounded-md mr-2 flex-shrink-0"
       />
       <div className="flex-grow space-y-1">
         <div className="font-semibold text-sm flex items-center gap-1">
-          {getRoleIcon(orbling.role)}
+          {RoleIconToRender && <RoleIconToRender className="h-4 w-4" />}
           <EditableName
             initialName={orbling.name}
             onSave={(newName) => updateOrblingName(orbling.id, newName)}
