@@ -1,33 +1,33 @@
 
 // src/services/BattleFlowService.ts
-import type { BattleStateActions, Orbling, BattleState, BattleOutcome } from './BattleStateService';
+import type { BattleStateActions, Orbling, BattleState, BattleOutcome, useBattleStateStore } from './BattleStateService';
 import { getOrblingWithLatestStatsUtil } from '@/lib/battleUtils';
-import type { BattleOutcomeService } from './BattleOutcomeService'; // For type hinting if passed
+import type { BattleOutcomeService } from './BattleOutcomeService';
 
 export class BattleFlowService {
   private getBattleState: () => BattleState;
-  private battleActions: BattleStateActions;
-  private battleOutcomeService?: BattleOutcomeService; // Optional: if passed for direct calls
+  private battleActions: ReturnType<typeof useBattleStateStore>; // Expecting the full store instance
+  private battleOutcomeService: BattleOutcomeService; 
 
   constructor(
     getBattleState: () => BattleState,
-    battleActions: BattleStateActions,
-    battleOutcomeService?: BattleOutcomeService // Make it optional for now
+    battleActions: ReturnType<typeof useBattleStateStore>, // Expecting the full store instance
+    battleOutcomeService: BattleOutcomeService
   ) {
     this.getBattleState = getBattleState;
-    this.battleActions = battleActions;
+    this.battleActions = battleActions; // This is the store instance
     this.battleOutcomeService = battleOutcomeService;
   }
 
   startBattle(initialPlayerParty: Orbling[], initialEnemyParty: Orbling[]): boolean {
-    this.battleActions.resetBattleState();
+    this.battleActions.resetBattleState(); // Call action on the store instance
 
     if (!initialPlayerParty || initialPlayerParty.length === 0) {
         this.battleActions.addLogMessage("Battle cannot start: Initial player party provided was empty.");
         this.battleActions.setPlayerParty([]);
         this.battleActions.setEnemyParty(initialEnemyParty || []);
         this.battleActions.setGameOver("enemy_win");
-        this.handleBattleConclusionInternal(); // Process outcome if game over at start
+        this.handleBattleConclusionInternal();
         return false;
     }
     if (!initialEnemyParty || initialEnemyParty.length === 0) {
@@ -35,13 +35,13 @@ export class BattleFlowService {
         this.battleActions.setPlayerParty(initialPlayerParty);
         this.battleActions.setEnemyParty([]);
         this.battleActions.setGameOver("player_win");
-        this.handleBattleConclusionInternal(); // Process outcome if game over at start
+        this.handleBattleConclusionInternal();
         return false;
     }
     
     this.battleActions.setPlayerParty(initialPlayerParty);
     this.battleActions.setEnemyParty(initialEnemyParty);
-    this.battleActions.addLogMessage("Battle setup complete. Parties committed to store.");
+    // this.battleActions.addLogMessage("Battle setup complete. Parties committed to store."); // Logged by store itself.
 
     const aliveCombatants = [...initialPlayerParty, ...initialEnemyParty].filter(o => o.currentHp > 0);
 
@@ -116,7 +116,7 @@ export class BattleFlowService {
   checkGameOverConditions(): boolean {
     const { playerParty, enemyParty, gameOver, battleOutcome } = this.getBattleState();
     
-    if (gameOver && battleOutcome) return true;
+    if (gameOver && battleOutcome) return true; // Already processed
 
     const playerPartyAlive = playerParty.some(o => o.currentHp > 0);
     const enemyPartyAlive = enemyParty.some(o => o.currentHp > 0);
@@ -127,31 +127,38 @@ export class BattleFlowService {
     } else if (enemyParty.length > 0 && !enemyPartyAlive && playerPartyAlive) {
       newGameOverState = "player_win";
     } else if (playerParty.length === 0 && enemyParty.length > 0 ) {
+      // This case implies player party was empty to begin with, or all defeated
       newGameOverState = "enemy_win";
     } else if (enemyParty.length === 0 && playerParty.length > 0) {
+      // This case implies enemy party was empty to begin with, or all defeated
       newGameOverState = "player_win";
     }
 
-    if (newGameOverState && !gameOver) {
-      this.battleActions.setGameOver(newGameOverState);
+
+    if (newGameOverState && !gameOver) { // Only set if not already game over
+      this.battleActions.setGameOver(newGameOverState); // This action now also sets isProcessingTurn to false
       this.battleActions.addLogMessage(newGameOverState === "player_win" ? "All enemies defeated! Player wins!" : "All player Orblings defeated! Enemy wins!");
       this.battleActions.setShowActionButtons(false);
       this.battleActions.setActivePlayerOrbling(null);
       this.battleActions.setIsTargeting(false);
-      this.battleActions.setCurrentActorId(null);
-      this.handleBattleConclusionInternal();
+      // setCurrentActorId is already set to null by setGameOver action
+      this.handleBattleConclusionInternal(); // This will call battleOutcomeService
       return true;
     }
-    return !!newGameOverState;
+    return !!newGameOverState; // Returns true if a game over condition was met (new or existing)
   }
 
   private handleBattleConclusionInternal(): void {
     const { gameOver, playerParty, enemyParty } = this.getBattleState();
-    if (gameOver && this.battleOutcomeService) {
+    // battleOutcomeService is now guaranteed by constructor
+    if (gameOver) { // Check if game is actually over
       const outcome = this.battleOutcomeService.processBattleConclusion(gameOver, playerParty, enemyParty);
-      if (outcome) {
-        this.battleActions.setBattleOutcome(outcome);
-      }
+      // setBattleOutcome is now called by BattleOutcomeService directly
+      // if (outcome) {
+      //   this.battleActions.setBattleOutcome(outcome);
+      // }
     }
   }
 }
+
+    
