@@ -84,7 +84,7 @@ export default function HomePage() {
           <FeatureCard
             title="Battle System"
             description="Engage in strategic 3v3 turn-based combat. Outsmart foes using physical/magical attacks and distinct Role skills."
-            href="/battle"
+            href="/explore"
             icon={Icons.Battle}
             imageSrc="https://placehold.co/600x400.png"
             imageAlt="Orbling Battle Scene"
