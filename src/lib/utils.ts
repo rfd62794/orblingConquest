@@ -31,13 +31,13 @@ export function downloadBaseOrblingAsPng(filename: string = 'base_orbling.png', 
 
   img.onload = () => {
     ctx.drawImage(img, 0, 0, width, height);
-    URL.revokeObjectURL(url); 
+    URL.revokeObjectURL(url);
 
     const pngUrl = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = pngUrl;
     a.download = filename;
-    document.body.appendChild(a); 
+    document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
   };
