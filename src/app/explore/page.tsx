@@ -43,6 +43,7 @@ export default function ExplorePage() {
     isAutoBattleEnabled,
     toggleAutoBattle,
     isProcessingTurn,
+    isBattleReady,
   } = useBattleLogic();
 
   const [isActivelyExploring, setIsActivelyExploring] = useState(false);
@@ -54,48 +55,46 @@ export default function ExplorePage() {
   const hasAnyHealthyOrblingInActiveParty = activePartyFromContext.some(o => o.currentHp > 0);
 
   const handleStartExploring = () => {
-    console.log("[ExplorePage] handleStartExploring triggered.");
-    console.log("[ExplorePage] isGameLoaded:", isGameLoaded);
-    console.log("[ExplorePage] activePartyFromContext.length:", activePartyFromContext.length);
-    console.log("[ExplorePage] isTeamWiped:", isTeamWiped);
-    console.log("[ExplorePage] hasAnyHealthyOrblingInActiveParty:", hasAnyHealthyOrblingInActiveParty);
-    // For more detail on party health:
-    activePartyFromContext.forEach(o => {
-      console.log(`[ExplorePage] Orbling ${o.name} (ID: ${o.id}): HP = ${o.currentHp}/${o.stats.hp}, Active = ${o.isActivePartyMember}`);
-    });
-
+    // console.log("[ExplorePage] handleStartExploring triggered.");
+    // console.log("[ExplorePage] isGameLoaded:", isGameLoaded);
+    // console.log("[ExplorePage] activePartyFromContext.length:", activePartyFromContext.length);
+    // console.log("[ExplorePage] isTeamWiped:", isTeamWiped);
+    // console.log("[ExplorePage] hasAnyHealthyOrblingInActiveParty:", hasAnyHealthyOrblingInActiveParty);
+    // activePartyFromContext.forEach(o => {
+    //   console.log(`[ExplorePage] Orbling ${o.name} (ID: ${o.id}): HP = ${o.currentHp}/${o.stats.hp}, Active = ${o.isActivePartyMember}`);
+    // });
 
     if (!isGameLoaded) {
       toast({ title: "Game Not Ready", description: "Game data is still loading. Please wait a moment.", variant: "destructive" });
-      console.log("[ExplorePage] Aborted: Game not loaded.");
+      // console.log("[ExplorePage] Aborted: Game not loaded.");
       return;
     }
     if (isTeamWiped) {
       toast({ title: "Party Defeated", description: "Your active Orblings are all defeated. Rest them at the Sanctuary.", variant: "destructive" });
-      console.log("[ExplorePage] Aborted: Team wiped.");
+      // console.log("[ExplorePage] Aborted: Team wiped.");
       return;
     }
     if (activePartyFromContext.length === 0) {
       toast({ title: "No Active Party", description: "Please select an active party in the Orbling Sanctuary.", variant: "destructive" });
-      console.log("[ExplorePage] Aborted: No active party.");
+      // console.log("[ExplorePage] Aborted: No active party.");
       return;
     }
     if (!hasAnyHealthyOrblingInActiveParty) {
       toast({ title: "Party Exhausted", description: "All active Orblings have 0 HP. Rest them before exploring.", variant: "destructive" });
-      console.log("[ExplorePage] Aborted: Party exhausted (no healthy orblings).");
+      // console.log("[ExplorePage] Aborted: Party exhausted (no healthy orblings).");
       return;
     }
 
-    console.log("[ExplorePage] All pre-checks passed. Calling initializeBattle().");
+    // console.log("[ExplorePage] All pre-checks passed. Calling initializeBattle().");
     setPostBattleMessage(null);
     const battleInitializedSuccessfully = initializeBattle();
-    console.log("[ExplorePage] initializeBattle() returned:", battleInitializedSuccessfully);
+    // console.log("[ExplorePage] initializeBattle() returned:", battleInitializedSuccessfully);
 
     if (battleInitializedSuccessfully) {
-      console.log("[ExplorePage] Battle initialized successfully. Setting isActivelyExploring to true.");
+      // console.log("[ExplorePage] Battle initialized successfully. Setting isActivelyExploring to true.");
       setIsActivelyExploring(true);
     } else {
-      console.log("[ExplorePage] Battle initialization failed. Showing 'Exploration Failed' toast.");
+      // console.log("[ExplorePage] Battle initialization failed. Showing 'Exploration Failed' toast.");
       toast({ title: "Exploration Failed", description: "Could not start exploration. Ensure party is healthy and selected.", variant: "destructive" });
       setIsActivelyExploring(false);
     }
@@ -153,7 +152,7 @@ export default function ExplorePage() {
     : "Deeper Wilds unlocked! Facing tougher challenges.";
 
 
-  if (!isGameLoaded && !isActivelyExploring) {
+  if (!isBattleReady && !isActivelyExploring) { // Use isBattleReady from useBattleLogic
     return <div className="container mx-auto p-8 text-center">Loading exploration data...</div>;
   }
 
@@ -343,6 +342,7 @@ export default function ExplorePage() {
               src="https://placehold.co/1200x400.png"
               alt="Battle Arena Background"
               fill
+              sizes="100vw"
               style={{ objectFit: "cover" }}
               className="opacity-20 -z-10"
               data-ai-hint="battle arena fantasy"
@@ -405,6 +405,8 @@ export default function ExplorePage() {
   );
 }
     
+    
+
     
 
     

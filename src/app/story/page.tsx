@@ -41,6 +41,7 @@ export default function StoryPage() {
                 src="https://placehold.co/800x600.png"
                 alt="Spaceship crashing onto an alien planet"
                 fill
+                sizes="(max-width: 768px) 100vw, 50vw"
                 style={{ objectFit: "cover" }}
                 data-ai-hint="spaceship crash alien planet"
                 priority
@@ -77,6 +78,7 @@ export default function StoryPage() {
                 src="https://placehold.co/800x600.png"
                 alt="Interior of a crashed spaceship, forming a passage"
                 fill
+                sizes="(max-width: 768px) 100vw, 50vw"
                 style={{ objectFit: "cover" }}
                 data-ai-hint="ruined spaceship interior passage"
               />
@@ -113,6 +115,7 @@ export default function StoryPage() {
                 src="https://placehold.co/800x600.png"
                 alt="Mysterious Orbling creatures in an alien forest"
                 fill
+                sizes="(max-width: 768px) 100vw, 50vw"
                 style={{ objectFit: "cover" }}
                 data-ai-hint="alien creatures forest discovery"
               />
@@ -123,3 +126,5 @@ export default function StoryPage() {
     </div>
   );
 }
+
+    

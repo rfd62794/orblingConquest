@@ -1,7 +1,7 @@
 
 // src/services/BattleInitializationService.ts
 import type { Orbling, BattleStateActions } from './BattleStateService';
-import type { PlayerOrbling as ContextPlayerOrbling, GameData } from '@/contexts/GameDataContext';
+import type { PlayerOrbling as ContextPlayerOrbling, GameDataContextState as GameData } from '@/contexts/GameDataContext'; // Updated to GameDataContextState
 import { ENEMY_L1_BASIC_ORBLING_STATS, ENEMY_L3_STATS_BY_ROLE, POSSIBLE_ENEMY_ROLES_L3 } from '@/data/battleConstants';
 
 export interface InitializeBattleResult {
@@ -15,15 +15,22 @@ type ToastFunction = (options: { title: string; description?: string; variant?: 
 
 export const BattleInitializationService = {
   initializeBattle: (
-    gameData: GameData, // GameData from GameDataContext
+    gameData: GameData, 
     toast: ToastFunction
   ): InitializeBattleResult => {
     const { playerOrblings: contextPlayerOrblings, currentAreaWins } = gameData;
 
-    const pParty = contextPlayerOrblings
-      .filter(co => co.isActivePartyMember && co.currentHp > 0)
+    const pPartySource = contextPlayerOrblings
+      .filter(co => co.isActivePartyMember && co.currentHp > 0);
+    
+    console.log(`[BattleInitService] Filtered player party source (active & HP > 0):`, JSON.parse(JSON.stringify(pPartySource)));
+
+    const pParty = pPartySource
       .slice(0, 3)
       .map(mapContextOrblingToBattleOrbling);
+    
+    console.log(`[BattleInitService] Mapped player party for battle:`, JSON.parse(JSON.stringify(pParty)));
+
 
     if (pParty.length === 0) {
       const msg = "Cannot Start Battle: Your party is empty or all members are defeated. Please check your Orblings in the Sanctuary.";
@@ -33,8 +40,8 @@ export const BattleInitializationService = {
 
     const eParty: Orbling[] = [];
     const usedEnemyNames: Set<string> = new Set();
-    const enemyCount = 3; // GDD: up to 3
-    const useL1Enemies = currentAreaWins < 10; // GDD: "current area wins" counter
+    const enemyCount = 3; 
+    const useL1Enemies = currentAreaWins < 10; 
 
     for (let i = 0; i < enemyCount; i++) {
       let role: string, baseStatsFromConstant: any, level: number;
@@ -45,7 +52,7 @@ export const BattleInitializationService = {
       } else {
         role = POSSIBLE_ENEMY_ROLES_L3[Math.floor(Math.random() * POSSIBLE_ENEMY_ROLES_L3.length)];
         baseStatsFromConstant = ENEMY_L3_STATS_BY_ROLE[role] || ENEMY_L3_STATS_BY_ROLE["Basic Orbling"]; 
-        level = 3; // GDD: L3 for tougher encounters
+        level = 3; 
       }
       
       let enemyName = `Wild ${role} L${level}`;
@@ -64,13 +71,13 @@ export const BattleInitializationService = {
       };
 
       eParty.push({
-        id: 201 + i, // Ensure unique IDs, distinct from player IDs
+        id: 201 + i, 
         name: enemyName, 
         role: role, 
         level: level, 
         ...enemyStats,
-        currentHp: enemyStats.hp,  // Start with full HP
-        currentMp: enemyStats.mp, // Start with full MP
+        currentHp: enemyStats.hp,  
+        currentMp: enemyStats.mp, 
         isPlayer: false,
       });
     }
@@ -79,10 +86,8 @@ export const BattleInitializationService = {
   },
 };
 
-// Utility to map from GameDataContext's PlayerOrbling to BattleStateService's Orbling
 const mapContextOrblingToBattleOrbling = (co: ContextPlayerOrbling): Orbling => ({
   id: co.id, name: co.name, role: co.role, level: co.level,
-  // Map all stat fields
   hp: co.stats.hp, maxHp: co.stats.hp, 
   mp: co.stats.mp, maxMp: co.stats.mp,
   atk: co.stats.atk, def: co.stats.def, 
@@ -92,3 +97,6 @@ const mapContextOrblingToBattleOrbling = (co: ContextPlayerOrbling): Orbling => 
   currentHp: co.currentHp, 
   currentMp: co.currentMp,
 });
+
+
+    
