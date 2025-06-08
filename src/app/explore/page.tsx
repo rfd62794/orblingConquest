@@ -101,22 +101,21 @@ export default function ExplorePage() {
   const { gameData, isGameLoaded } = useGameData();
   const { toast } = useToast();
   const {
-    playerParty: battlePlayerParty, // Renamed to avoid conflict with gameData.playerOrblings
+    playerParty: battlePlayerParty,
     enemyParty: battleEnemyParty,
     battleLog,
     turnQueue,
     activePlayerOrbling,
     selectedTarget,
     isTargeting,
-    gameOver, // This state is now critical for ExplorePage logic
+    gameOver,
     showActionButtons,
     roundCount,
-    initializeBattle, // Renamed for clarity, or use as is if it resets gameOver
+    initializeBattle,
     onAttackClick,
     onTargetSelect,
     currentActorForDisplay,
     updateOrblingName, 
-    isBattleReady, // useful for enabling explore button
   } = useBattleLogic();
   
   const [isActivelyExploring, setIsActivelyExploring] = useState(false);
@@ -127,8 +126,8 @@ export default function ExplorePage() {
   const hasAnyHealthyOrblingInActiveParty = activePartyFromContext.some(o => o.currentHp > 0);
 
   const handleStartExploring = () => {
-    if (!isGameLoaded || !isBattleReady) {
-      toast({ title: "Not Ready", description: "Game data is still loading or battle system is not ready.", variant: "destructive" });
+    if (!isGameLoaded) {
+      toast({ title: "Not Ready", description: "Game data is still loading. Please wait a moment.", variant: "destructive" });
       return;
     }
     if (isTeamWiped) {
@@ -144,13 +143,11 @@ export default function ExplorePage() {
       return;
     }
 
-    const battleInitializedSuccessfully = initializeBattle(); // This should reset gameOver in useBattleLogic
+    const battleInitializedSuccessfully = initializeBattle(); 
     if (battleInitializedSuccessfully) {
       setIsActivelyExploring(true);
-      setPostBattleMessage(null); // Clear any previous battle messages
+      setPostBattleMessage(null); 
     } else {
-       // initializeBattle might return false if e.g. no healthy orblings found for battle setup
-       // Toast message for this case is handled within initializeBattle
        setIsActivelyExploring(false);
     }
   };
@@ -171,7 +168,7 @@ export default function ExplorePage() {
 
   const currentActorName = currentActorForDisplay?.name || "Someone";
 
-  if (!isGameLoaded) {
+  if (!isGameLoaded && !isActivelyExploring) { // Only show full page loader if not in active battle
     return <div className="container mx-auto p-8 text-center">Loading exploration data...</div>;
   }
 
@@ -204,7 +201,7 @@ export default function ExplorePage() {
               onClick={handleStartExploring} 
               size="lg" 
               className="font-headline text-xl py-8 px-10"
-              disabled={isTeamWiped || activePartyFromContext.length === 0 || !hasAnyHealthyOrblingInActiveParty || !isBattleReady}
+              disabled={!isGameLoaded || isTeamWiped || activePartyFromContext.length === 0 || !hasAnyHealthyOrblingInActiveParty}
             >
               <Icons.Battle className="mr-3 h-6 w-6" /> Explore Area
             </Button>
@@ -319,7 +316,7 @@ export default function ExplorePage() {
               />
           </div>
           <Separator className="my-6" />
-           {gameOver && ( // This button is now redundant if Explore page handles post-battle flow
+           {gameOver && ( 
             <div className="text-center">
                 <Button onClick={() => setIsActivelyExploring(false)} size="lg">Return to Expedition Nexus</Button>
             </div>
@@ -378,6 +375,3 @@ export default function ExplorePage() {
     </div>
   );
 }
-
-
-    
