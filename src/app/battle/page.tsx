@@ -1,3 +1,4 @@
+
 import Image from "next/image";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,6 +6,7 @@ import { Icons } from "@/components/icons";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button"; // Added Button import
 
 // Placeholder Orbling Data for Battle
 const playerParty = [
@@ -145,3 +147,5 @@ export default function BattlePage() {
     </div>
   );
 }
+
+    
