@@ -7,12 +7,10 @@ import { useToast } from '@/hooks/use-toast';
 
 // --- Interfaces ---
 
-// Stats for a Level 1 "blank slate" Orbling
 export interface BaseOrblingL1Stats {
   hp: number; mp: number; atk: number; def: number; matk: number; mdef: number; spd: number;
 }
 
-// Stats for any player Orbling (represents their stats at their current level and base role)
 export interface PlayerOrblingStats {
   hp: number; mp: number; atk: number; def: number; matk: number; mdef: number; spd: number;
 }
@@ -20,30 +18,38 @@ export interface PlayerOrblingStats {
 export interface PlayerOrbling {
   id: number;
   name: string;
-  role: string; // e.g., "Knight", "Basic Orbling"
+  role: string;
   level: number;
-  xp: number;
+  xp: number; // Current XP towards next level
   rp: number;
   stats: PlayerOrblingStats; // Base/Max stats for current level/role
-  currentHp: number; // Current HP for persistence
-  currentMp: number; // Current MP for persistence
-  roleCore: string; // e.g., "Knight Core", "Basic Core"
-  growthPotentials: { [key: string]: string }; // e.g., {hp: "High", atk: "Average"}
-  // imageUrl: string; // Removed
-  // imageHint: string; // Removed
+  currentHp: number;
+  currentMp: number;
+  roleCore: string;
+  growthPotentials: { [key: string]: string };
   isActivePartyMember: boolean;
 }
 
 export interface PlayerMaterial {
   name: string;
   quantity: number;
-  imageHint: string; // Keep for materials
+  imageHint: string;
 }
 
 export interface GameData {
   playerOrblings: PlayerOrbling[];
   playerMaterials: PlayerMaterial[];
-  // Future: gold, unlockedRecipes, etc.
+}
+
+export interface LevelUpResult {
+  id: number;
+  name: string;
+  oldLevel: number;
+  newLevel: number;
+  didLevelUp: boolean;
+  newStats: PlayerOrblingStats;
+  xpGained: number;
+  rpGained: number;
 }
 
 interface GameDataContextType {
@@ -58,17 +64,27 @@ interface GameDataContextType {
   getMaterialQuantity: (materialName: string) => number;
   updatePlayerOrblingBattleStats: (orblingId: number, finalHp: number, finalMp: number) => void;
   restAllOrblings: () => void;
+  awardBattleRewards: (rewards: Array<{ orblingId: number; xpGained: number; rpGained: number }>) => LevelUpResult[];
 }
 
 const GameDataContext = createContext<GameDataContextType | undefined>(undefined);
-
 const GAME_DATA_STORAGE_KEY = 'orblingConquest_gameData';
-
-// --- Initial Data ---
 
 export const DEFAULT_L1_BASE_STATS: BaseOrblingL1Stats = {
   hp: 20, mp: 10, atk: 5, def: 5, matk: 5, mdef: 5, spd: 5,
 };
+
+const XP_TO_LEVEL_UP = 100;
+
+const STAT_GAINS_PER_LEVEL_BY_ROLE: Record<string, Partial<PlayerOrblingStats>> = {
+  "Knight":        { hp: 8, mp: 1, atk: 2, def: 4, matk: 0, mdef: 2, spd: 0 },
+  "Warrior":       { hp: 6, mp: 0, atk: 4, def: 2, matk: 0, mdef: 1, spd: 1 },
+  "Archer":        { hp: 5, mp: 2, atk: 3, def: 1, matk: 1, mdef: 1, spd: 3 },
+  "Mage":          { hp: 4, mp: 5, atk: 0, def: 1, matk: 4, mdef: 2, spd: 1 },
+  "Cleric":        { hp: 5, mp: 4, atk: 1, def: 1, matk: 2, mdef: 3, spd: 1 },
+  "Basic Orbling": { hp: 5, mp: 2, atk: 2, def: 2, matk: 2, mdef: 2, spd: 2 },
+};
+
 
 const initialPlayerOrblings: PlayerOrbling[] = [
   {
@@ -130,66 +146,10 @@ const initialGameData: GameData = {
   playerMaterials: initialPlayerMaterials,
 };
 
-// --- Provider Component ---
 export const GameDataProvider = ({ children }: { children: ReactNode }) => {
   const [gameData, setGameData] = useState<GameData>(initialGameData);
   const [isGameLoaded, setIsGameLoaded] = useState<boolean>(false);
   const { toast } = useToast();
-
-  const loadGame = useCallback(() => {
-    try {
-      const savedDataString = localStorage.getItem(GAME_DATA_STORAGE_KEY);
-      if (savedDataString) {
-        const savedData: GameData = JSON.parse(savedDataString);
-        // Check for essential structure; also check if old fields like imageUrl are NOT present in Orblings
-        if (savedData.playerOrblings && 
-            savedData.playerOrblings.every(o => 'currentHp' in o && 'currentMp' in o && !('imageUrl' in o) && !('imageHint' in o)) && 
-            savedData.playerMaterials) {
-          setGameData(savedData);
-          toast({ title: "Game Loaded", description: "Your progress has been restored." });
-        } else {
-          console.warn("Saved data format mismatch or corruption (potentially old image fields present). Resetting to initial data.");
-          // If data is incompatible (e.g. contains old fields), reset to a known good state
-          const freshInitialData = {
-            ...initialGameData,
-            playerOrblings: initialGameData.playerOrblings.map(o => {
-              const { ...rest } = o; // Create a new object without imageUrl/imageHint if they were there
-              return rest;
-            }) 
-          };
-          setGameData(freshInitialData);
-          localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(freshInitialData));
-          toast({ title: "Game Data Reset", description: "Save data was incompatible. Starting fresh." });
-        }
-      } else {
-        // No saved data, initialize with default but ensure structure is correct (no image fields)
-        const freshInitialData = {
-            ...initialGameData,
-            playerOrblings: initialGameData.playerOrblings.map(o => {
-                const { ...rest } = o;
-                return rest;
-            })
-        };
-        setGameData(freshInitialData);
-      }
-    } catch (error) {
-      console.error("Failed to load game data:", error);
-      const freshInitialData = { // Fallback to fresh initial on error too
-          ...initialGameData,
-          playerOrblings: initialGameData.playerOrblings.map(o => {
-              const { ...rest } = o;
-              return rest;
-          })
-      };
-      setGameData(freshInitialData);
-      toast({ title: "Load Error", description: "Could not load saved data. Starting a new game.", variant: "destructive" });
-    }
-    setIsGameLoaded(true);
-  }, [toast]);
-
-  useEffect(() => {
-    loadGame();
-  }, [loadGame]);
 
   const saveGame = useCallback(() => {
     if (!isGameLoaded) {
@@ -197,11 +157,10 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     try {
-      // Ensure data being saved doesn't have the old fields
       const dataToSave = {
         ...gameData,
         playerOrblings: gameData.playerOrblings.map(o => {
-          const { ...rest } = o; // Spread to create a new object, effectively removing any potentially lingering old fields if they were somehow re-introduced
+          const { ...rest } = o;
           return rest;
         })
       };
@@ -214,19 +173,52 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [gameData, isGameLoaded, toast]);
 
+  const loadGame = useCallback(() => {
+    try {
+      const savedDataString = localStorage.getItem(GAME_DATA_STORAGE_KEY);
+      if (savedDataString) {
+        const savedData: GameData = JSON.parse(savedDataString);
+        if (savedData.playerOrblings &&
+            savedData.playerOrblings.every(o => 'currentHp' in o && 'currentMp' in o && 'xp' in o && 'level' in o && !('imageUrl' in o) && !('imageHint' in o)) &&
+            savedData.playerMaterials) {
+          setGameData(savedData);
+          toast({ title: "Game Loaded", description: "Your progress has been restored." });
+        } else {
+          console.warn("Saved data format mismatch, corruption, or missing new fields (xp/level). Resetting to initial data.");
+          const freshInitialData = {
+            ...initialGameData,
+            playerOrblings: initialGameData.playerOrblings.map(o => ({...o}))
+          };
+          setGameData(freshInitialData);
+          localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(freshInitialData));
+          toast({ title: "Game Data Reset", description: "Save data was incompatible or outdated. Starting fresh." });
+        }
+      } else {
+        const freshInitialData = {...initialGameData, playerOrblings: initialGameData.playerOrblings.map(o => ({...o})) };
+        setGameData(freshInitialData);
+      }
+    } catch (error) {
+      console.error("Failed to load game data:", error);
+      const freshInitialData = {...initialGameData, playerOrblings: initialGameData.playerOrblings.map(o => ({...o})) };
+      setGameData(freshInitialData);
+      toast({ title: "Load Error", description: "Could not load saved data. Starting a new game.", variant: "destructive" });
+    }
+    setIsGameLoaded(true);
+  }, [toast]);
+
+
+  useEffect(() => {
+    loadGame();
+  }, [loadGame]);
+
+
   const resetGameData = useCallback(() => {
-    const freshInitialData = {
-        ...initialGameData,
-        playerOrblings: initialGameData.playerOrblings.map(o => {
-            const { ...rest } = o;
-            return rest;
-        })
-    };
+    const freshInitialData = { ...initialGameData, playerOrblings: initialGameData.playerOrblings.map(o => ({...o})) };
     setGameData(freshInitialData);
-    localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(freshInitialData)); 
+    localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(freshInitialData));
     toast({ title: "Game Reset", description: "Your progress has been reset to default." });
-    setIsGameLoaded(false); 
-    loadGame(); 
+    setIsGameLoaded(false);
+    loadGame();
   }, [toast, loadGame]);
 
   const updateOrblingName = useCallback((orblingId: number, newName: string) => {
@@ -280,7 +272,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         success = true;
         return {
           ...prevData,
-          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }] 
+          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }]
         };
       }
       if (materialIndex !== -1) {
@@ -292,14 +284,14 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         }
         success = true;
         const updatedMaterials = [...prevData.playerMaterials];
-        if (newQuantity === 0 && quantityChange < 0) { 
+        if (newQuantity === 0 && quantityChange < 0) {
             updatedMaterials.splice(materialIndex, 1);
         } else {
             updatedMaterials[materialIndex] = { ...updatedMaterials[materialIndex], quantity: newQuantity };
         }
         return { ...prevData, playerMaterials: updatedMaterials };
       }
-      success = false; 
+      success = false;
       return prevData;
     });
     return success;
@@ -326,13 +318,72 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       ...prevData,
       playerOrblings: prevData.playerOrblings.map(orbling => ({
         ...orbling,
-        currentHp: orbling.stats.hp, 
-        currentMp: orbling.stats.mp, 
+        currentHp: orbling.stats.hp,
+        currentMp: orbling.stats.mp,
       })),
     }));
     toast({ title: "Party Rested", description: "All Orblings have been restored to full health and mana." });
-    saveGame(); 
+    saveGame();
   }, [toast, saveGame]);
+
+  const awardBattleRewards = useCallback((rewards: Array<{ orblingId: number; xpGained: number; rpGained: number }>): LevelUpResult[] => {
+    const results: LevelUpResult[] = [];
+    let gameChanged = false;
+
+    setGameData(prevData => {
+      const newPlayerOrblings = prevData.playerOrblings.map(orbling => {
+        const rewardInfo = rewards.find(r => r.orblingId === orbling.id);
+        if (!rewardInfo) return orbling;
+
+        gameChanged = true;
+        let currentOrbling = { ...orbling };
+        currentOrbling.xp += rewardInfo.xpGained;
+        currentOrbling.rp += rewardInfo.rpGained;
+
+        const oldLevel = currentOrbling.level;
+        let didLevelUpThisCycle = false;
+
+        while (currentOrbling.xp >= XP_TO_LEVEL_UP) {
+          didLevelUpThisCycle = true;
+          currentOrbling.level++;
+          currentOrbling.xp -= XP_TO_LEVEL_UP;
+
+          const statGains = STAT_GAINS_PER_LEVEL_BY_ROLE[currentOrbling.role] || STAT_GAINS_PER_LEVEL_BY_ROLE["Basic Orbling"];
+          const newStats = { ...currentOrbling.stats };
+          for (const statKey in statGains) {
+            const key = statKey as keyof PlayerOrblingStats;
+            newStats[key] = (newStats[key] || 0) + (statGains[key] || 0);
+          }
+          currentOrbling.stats = newStats;
+          currentOrbling.currentHp = newStats.hp; // Restore HP/MP on level up
+          currentOrbling.currentMp = newStats.mp;
+        }
+
+        if (didLevelUpThisCycle) {
+          toast({ title: "Level Up!", description: `${currentOrbling.name} grew to Level ${currentOrbling.level}!` });
+        }
+        
+        results.push({
+          id: currentOrbling.id,
+          name: currentOrbling.name,
+          oldLevel: oldLevel,
+          newLevel: currentOrbling.level,
+          didLevelUp: didLevelUpThisCycle,
+          newStats: currentOrbling.stats,
+          xpGained: rewardInfo.xpGained,
+          rpGained: rewardInfo.rpGained,
+        });
+        return currentOrbling;
+      });
+      return { ...prevData, playerOrblings: newPlayerOrblings };
+    });
+
+    if (gameChanged) {
+      saveGame(); // Save game after all rewards and level ups are processed
+    }
+    return results;
+  }, [toast, saveGame]);
+
 
   return (
     <GameDataContext.Provider value={{
@@ -347,6 +398,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       getMaterialQuantity,
       updatePlayerOrblingBattleStats,
       restAllOrblings,
+      awardBattleRewards,
     }}>
       {children}
     </GameDataContext.Provider>
@@ -360,3 +412,4 @@ export const useGameData = (): GameDataContextType => {
   }
   return context;
 };
+

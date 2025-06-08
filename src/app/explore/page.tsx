@@ -9,16 +9,16 @@ import { Icons } from "@/components/icons";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useBattleLogic, Orbling as BattleOrblingHook } from "@/hooks/useBattleLogic";
-import { ConditionalImage } from "@/components/ui/conditional-image"; // Keep for background
+import { useBattleLogic } from "@/hooks/useBattleLogic";
+import { ConditionalImage } from "@/components/ui/conditional-image";
 import { useGameData } from "@/contexts/GameDataContext";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Terminal } from "lucide-react";
+import { Terminal, Award, Star, Zap, ChevronsUp } from "lucide-react";
 import { OrblingBattleCard } from "@/components/battle/OrblingBattleCard";
 
 export default function ExplorePage() {
-  const { gameData, isGameLoaded, saveGame } = useGameData();
+  const { gameData, isGameLoaded } = useGameData(); // Removed saveGame as it's handled by context now
   const { toast } = useToast();
   const {
     playerParty: battlePlayerParty,
@@ -29,6 +29,7 @@ export default function ExplorePage() {
     selectedTarget,
     isTargeting,
     gameOver,
+    battleOutcome, // Get battleOutcome from useBattleLogic
     showActionButtons,
     roundCount,
     initializeBattle,
@@ -39,7 +40,8 @@ export default function ExplorePage() {
   } = useBattleLogic();
 
   const [isActivelyExploring, setIsActivelyExploring] = useState(false);
-  const [postBattleMessage, setPostBattleMessage] = useState<string | null>(null);
+  const [postBattleMessage, setPostBattleMessage] = useState<string | React.ReactNode | null>(null);
+
 
   const activePartyFromContext = gameData.playerOrblings.filter(o => o.isActivePartyMember);
   const isTeamWiped = activePartyFromContext.length > 0 && activePartyFromContext.every(o => o.currentHp <= 0);
@@ -63,10 +65,10 @@ export default function ExplorePage() {
       return;
     }
 
+    setPostBattleMessage(null); // Clear previous battle messages
     const battleInitializedSuccessfully = initializeBattle();
     if (battleInitializedSuccessfully) {
       setIsActivelyExploring(true);
-      setPostBattleMessage(null);
     } else {
       toast({ title: "Exploration Failed", description: "Could not start exploration. Ensure party is healthy and selected.", variant: "destructive" });
       setIsActivelyExploring(false);
@@ -75,18 +77,48 @@ export default function ExplorePage() {
 
   useEffect(() => {
     if (gameOver) {
-      setIsActivelyExploring(false);
-      if (gameOver === "player_win") {
-        setPostBattleMessage("Victory! You have successfully cleared the area.");
-        toast({ title: "Victory!", description: "You defeated all enemies!" });
-        saveGame();
+      setIsActivelyExploring(false); // Show nexus screen after battle conclusion
+      if (gameOver === "player_win" && battleOutcome) {
+        let outcomeMessages = [];
+        outcomeMessages.push(
+          <div key="rewards-header" className="flex items-center gap-2 mb-2">
+            <Award className="h-5 w-5 text-yellow-500" />
+            <span className="font-semibold">Battle Cleared! Rewards:</span>
+          </div>
+        );
+        outcomeMessages.push(
+          <p key="xp-rp" className="text-sm">
+            Total XP Gained: <strong className="text-green-500">{battleOutcome.totalXpAwarded}</strong> |
+            Total RP Gained: <strong className="text-blue-500">{battleOutcome.totalRpAwarded}</strong>
+          </p>
+        );
+
+        battleOutcome.individualResults.forEach(res => {
+          if (res.didLevelUp) {
+            outcomeMessages.push(
+              <p key={`levelup-${res.id}`} className="text-sm mt-1 flex items-center gap-1">
+                <Star className="h-4 w-4 text-yellow-400" />
+                <strong>{res.name}</strong> grew to Level <strong>{res.newLevel}!</strong> (XP: +{res.xpGained}, RP: +{res.rpGained})
+              </p>
+            );
+          } else {
+             outcomeMessages.push(
+              <p key={`nogrowth-${res.id}`} className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                 <Zap className="h-3 w-3 text-gray-400" />
+                {res.name} gained {res.xpGained} XP, {res.rpGained} RP.
+              </p>
+            );
+          }
+        });
+        setPostBattleMessage(<div className="space-y-1">{outcomeMessages}</div>);
+        toast({ title: "Victory!", description: "You defeated all enemies and gained rewards!" });
       } else if (gameOver === "enemy_win") {
         setPostBattleMessage("Defeat! Your party has been wiped out. Rest your Orblings before trying again.");
         toast({ title: "Defeat!", description: "Your party was overcome. Rest and try again.", variant: "destructive" });
-        saveGame();
       }
+      // Game save is handled by GameDataContext after awardBattleRewards or by useBattleLogic after HP/MP updates
     }
-  }, [gameOver, toast, saveGame]);
+  }, [gameOver, battleOutcome, toast]);
 
   const currentActorName = currentActorForDisplay?.name || "Someone";
 
@@ -114,7 +146,7 @@ export default function ExplorePage() {
             {postBattleMessage && (
               <Alert variant={gameOver === "enemy_win" ? "destructive" : "default"} className="text-left">
                 <Terminal className="h-4 w-4" />
-                <AlertTitle>{gameOver === "enemy_win" ? "Expedition Failed" : "Expedition Successful"}</AlertTitle>
+                <AlertTitle>{gameOver === "enemy_win" ? "Expedition Failed" : (gameOver === "player_win" ? "Expedition Successful!" : "Battle Report")}</AlertTitle>
                 <AlertDescription>{postBattleMessage}</AlertDescription>
               </Alert>
             )}
@@ -124,7 +156,7 @@ export default function ExplorePage() {
               className="font-headline text-xl py-8 px-10"
               disabled={!isGameLoaded || isTeamWiped || activePartyFromContext.length === 0 || !hasAnyHealthyOrblingInActiveParty}
             >
-              <Icons.Battle className="mr-3 h-6 w-6" /> Explore Area
+              <Icons.Battle className="mr-3 h-6 w-6" /> Explore Area Again
             </Button>
             {(isTeamWiped || (activePartyFromContext.length > 0 && !hasAnyHealthyOrblingInActiveParty)) && (
               <Button variant="secondary" asChild>
@@ -147,6 +179,8 @@ export default function ExplorePage() {
             <li>Assemble an active party of up to 3 Orblings in the Sanctuary.</li>
             <li>Ensure your Orblings are rested (HP & MP full) before venturing out.</li>
             <li>Defeated Orblings in battle will retain their low HP until rested.</li>
+            <li>Victorious battles grant XP and RP to your participating Orblings.</li>
+            <li>Orblings level up by gaining XP, increasing their stats based on their Role.</li>
             <li>Collect materials by defeating enemy Orblings to craft powerful Role Cores.</li>
           </ul>
         </section>
@@ -154,6 +188,7 @@ export default function ExplorePage() {
     );
   }
 
+  // --- Active Battle UI ---
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
@@ -179,9 +214,7 @@ export default function ExplorePage() {
         </CardHeader>
         <CardContent className="p-4">
           <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg p-4 overflow-hidden">
-            {/* This new div is the flex container for player/enemy columns */}
             <div className="flex justify-between items-start h-full w-full">
-              {/* Player Party */}
               <div className="flex flex-col gap-2 sm:gap-3 z-10">
                 {battlePlayerParty.map((orbling) => (
                   <OrblingBattleCard
@@ -193,8 +226,6 @@ export default function ExplorePage() {
                   />
                 ))}
               </div>
-
-              {/* Enemy Party */}
               <div className="flex flex-col gap-2 sm:gap-3 z-10">
                 {battleEnemyParty.map((orbling) => (
                   <OrblingBattleCard
@@ -209,7 +240,7 @@ export default function ExplorePage() {
                   />
                 ))}
               </div>
-            </div> {/* End of new flex container */}
+            </div>
 
             {!gameOver && turnQueue.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
@@ -262,7 +293,7 @@ export default function ExplorePage() {
             <CardDescription>
               {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." :
                 isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
-                  gameOver ? (gameOver === "player_win" ? "Congratulations! You won!" : "You were defeated. Better luck next time!") :
+                  gameOver ? (gameOver === "player_win" ? "Battle Won! View results at the Nexus." : "You were defeated. Better luck next time!") :
                     currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
                       turnQueue.length === 0 ? "Loading actions..." : "Select an action."}
             </CardDescription>
