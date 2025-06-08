@@ -156,22 +156,24 @@ export default function BattlePage() {
             </div>
             
             <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
-                <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
-                    <p className="font-headline text-xl mb-1">Round: {roundCount}</p>
-                    <p className="text-xs font-semibold mb-1">Turn Order (Living):</p>
-                    <div className="flex flex-col gap-0.5 text-xs">
-                        {turnQueue.filter(o => o.currentHp > 0).map((o) => (
-                            <span 
-                                key={`${o.id}-turnqueue`} 
-                                className={`
-                                    ${o.id === currentActorForDisplay?.id && !gameOver ? 'font-bold text-primary' : 'text-muted-foreground'}
-                                `}
-                            >
-                                {o.name} ({o.isPlayer ? 'P' : 'E'})
-                            </span>
-                        ))}
-                    </div>
-                </div>
+                {!gameOver && turnQueue.length > 0 && (
+                  <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
+                      <p className="font-headline text-xl mb-1">Round: {roundCount}</p>
+                      <p className="text-xs font-semibold mb-1">Turn Order (Living):</p>
+                      <div className="flex flex-col gap-0.5 text-xs">
+                          {turnQueue.filter(o => o.currentHp > 0).map((o) => (
+                              <span 
+                                  key={`${o.id}-turnqueue`} 
+                                  className={`
+                                      ${o.id === currentActorForDisplay?.id && !gameOver ? 'font-bold text-primary' : 'text-muted-foreground'}
+                                  `}
+                              >
+                                  {o.name} ({o.isPlayer ? 'P' : 'E'})
+                              </span>
+                          ))}
+                      </div>
+                  </div>
+                )}
             </div>
 
             <div className="flex flex-col gap-2 sm:gap-3 z-10 ml-auto">
@@ -219,7 +221,7 @@ export default function BattlePage() {
             <CardDescription>
               {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." : 
                isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
-               gameOver ? (gameOver === "player_win" ? "Congratulations!" : "Better luck next time!") :
+               gameOver ? (gameOver === "player_win" ? "Congratulations! You won!" : "You were defeated. Better luck next time!") :
                currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
                turnQueue.length === 0 ? "Loading actions..." : "Select an action."}
             </CardDescription>
