@@ -6,90 +6,50 @@ import { useDebug } from '@/contexts/DebugContext';
 import { cn } from '@/lib/utils';
 
 interface ConditionalImageProps extends NextImageProps {
-  placeholderWidth?: number;
-  placeholderHeight?: number;
+  // placeholderWidth and placeholderHeight are no longer used for the text-only placeholder
 }
 
 export function ConditionalImage(props: ConditionalImageProps) {
   const { isDebugMode } = useDebug();
   const {
-    placeholderWidth,
-    placeholderHeight,
-    width: originalWidth,
-    height: originalHeight,
     className,
     alt,
-    fill,
-    ...restForNextImage
+    fill, // Ensure fill is extracted to avoid passing it to the span if not needed
+    width: originalWidth, // Ensure originalWidth is extracted
+    height: originalHeight, // Ensure originalHeight is extracted
+    // All other NextImageProps (like src, priority, quality, etc.) are in restForNextImage
+    ...restForNextImage 
   } = props;
 
   if (isDebugMode) {
-    const placeholderStyles: React.CSSProperties = {
-      backgroundColor: 'hsl(var(--muted))',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      fontSize: '0.6rem',
-      lineHeight: '1',
-      color: 'hsl(var(--muted-foreground))',
-      border: '1px dashed hsl(var(--border))',
-      overflow: 'hidden',
-      textAlign: 'center',
-      boxSizing: 'border-box',
-    };
-
-    if (fill) {
-      // For 'fill' mode, the placeholder should mimic the behavior by taking up the parent's relative space.
-      // The parent component usually needs `position: relative`.
-      placeholderStyles.position = 'absolute';
-      placeholderStyles.top = 0;
-      placeholderStyles.left = 0;
-      placeholderStyles.right = 0;
-      placeholderStyles.bottom = 0;
-      placeholderStyles.width = '100%';
-      placeholderStyles.height = '100%';
-    } else {
-      placeholderStyles.width = typeof originalWidth === 'number' ? `${originalWidth}px` : 'auto';
-      placeholderStyles.height = typeof originalHeight === 'number' ? `${originalHeight}px` : 'auto';
-      // Fallback for non-fill if dimensions are not clearly numbers
-      if (placeholderStyles.width === 'auto' && placeholderStyles.height === 'auto') {
-        placeholderStyles.width = '50px'; // Default small square
-        placeholderStyles.height = '50px';
-      }
-       if (typeof originalWidth === 'number' && placeholderStyles.maxWidth === undefined) {
-        placeholderStyles.maxWidth = `${originalWidth}px`;
-      }
+    if (alt) {
+      // Apply the original className to the span.
+      // This helps if className contains layout styles like margin, padding, or display.
+      // Added a data attribute for easier debugging/styling if needed.
+      return <span className={className} data-debug-placeholder="alt-text-only">{alt}</span>;
     }
-
-    return (
-      <div style={placeholderStyles} className={cn("rounded-sm", className)}>
-        <span>IMG OFF</span>
-        {alt && <span style={{ marginTop: '2px', fontSize: '0.5rem', maxWidth: '90%' }}>({alt})</span>}
-      </div>
-    );
+    // If no alt text, render nothing.
+    return null; 
   }
 
-  const imageProps: Partial<NextImageProps> = { ...restForNextImage, alt };
-  
-  if (className) {
-    imageProps.className = className;
-  }
+  // Original logic for rendering NextImage
+  // Reconstruct imageProps ensuring all necessary props are included.
+  const imageProps: NextImageProps = {
+    ...restForNextImage, // Contains src, priority, quality, etc.
+    alt: alt || "", // NextImage requires alt, provide empty string if original alt is undefined
+    className,
+  };
 
   if (fill) {
     imageProps.fill = true;
-    // objectFit is often used with fill, pass it if present in restForNextImage
+    // objectFit (passed via style={objectFit: ...}) should be in restForNextImage if used.
+    // Or handle style prop explicitly if needed.
   } else {
     // For non-fill, width and height are required (or inferred from static import)
-    if (typeof originalWidth === 'number') {
-      imageProps.width = originalWidth;
-    }
-    if (typeof originalHeight === 'number') {
-      imageProps.height = originalHeight;
-    }
+    // Ensure these are numbers if not fill.
+    imageProps.width = Number(originalWidth);
+    imageProps.height = Number(originalHeight);
   }
-
-  // It's crucial that NextImage receives props in the shape it expects.
-  // The 'as NextImageProps' assertion is used because we've dynamically built the props.
-  return <NextImage {...imageProps as NextImageProps} />;
+  
+  return <NextImage {...imageProps} />;
 }
