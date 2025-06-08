@@ -127,7 +127,7 @@ export default function ExplorePage() {
 
   const handleStartExploring = () => {
     if (!isGameLoaded) {
-      toast({ title: "Not Ready", description: "Game data is still loading. Please wait a moment.", variant: "destructive" });
+      toast({ title: "Game Not Ready", description: "Game data is still loading. Please wait a moment.", variant: "destructive" });
       return;
     }
     if (isTeamWiped) {
@@ -258,7 +258,7 @@ export default function ExplorePage() {
             </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
-          <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg flex items-center p-4 overflow-hidden">
+          <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg flex justify-between items-start p-4 overflow-hidden">
             <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {battlePlayerParty.map((orbling) => (
                 <OrblingBattleCard 
@@ -271,8 +271,8 @@ export default function ExplorePage() {
               ))}
             </div>
             
-            <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
-                {!gameOver && turnQueue.length > 0 && (
+            {!gameOver && turnQueue.length > 0 && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
                   <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
                       <p className="font-headline text-xl mb-1">Round: {roundCount}</p>
                       <p className="text-xs font-semibold mb-1">Turn Order (Living):</p>
@@ -289,10 +289,10 @@ export default function ExplorePage() {
                           ))}
                       </div>
                   </div>
-                )}
-            </div>
+              </div>
+            )}
 
-            <div className="flex flex-col gap-2 sm:gap-3 z-10 ml-auto">
+            <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {battleEnemyParty.map((orbling) => (
                  <OrblingBattleCard 
                     key={`enemy-${orbling.id}`} 
@@ -375,3 +375,4 @@ export default function ExplorePage() {
     </div>
   );
 }
+
