@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useBattleLogic, Orbling as BattleOrbling } from "@/hooks/useBattleLogic"; 
 import { EditableName, EditableNameHandles } from "@/components/ui/editable-name";
-import { ConditionalImage } from "@/components/ui/conditional-image"; // Import ConditionalImage
+import { ConditionalImage } from "@/components/ui/conditional-image"; 
 
 
 // Helper to get role icon, can stay in UI component
@@ -54,7 +54,7 @@ function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefea
 
   return (
     <Card className={cardClasses} onClick={isDefeated || !isTargetable ? undefined : onClick}>
-      <ConditionalImage // Use ConditionalImage
+      <ConditionalImage 
         src={orbling.imageUrl} 
         alt={orbling.name} 
         width={56} 
@@ -142,7 +142,7 @@ export default function BattlePage() {
             </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
-          <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg flex items-center justify-between p-4 overflow-hidden">
+          <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg flex items-center p-4 overflow-hidden">
             <div className="flex flex-col gap-2 sm:gap-3 z-10">
               {playerParty.map((orbling) => (
                 <OrblingBattleCard 
@@ -174,7 +174,7 @@ export default function BattlePage() {
                 </div>
             </div>
 
-            <div className="flex flex-col gap-2 sm:gap-3 z-10">
+            <div className="flex flex-col gap-2 sm:gap-3 z-10 ml-auto">
               {enemyParty.map((orbling) => (
                  <OrblingBattleCard 
                     key={`enemy-${orbling.id}`} 
@@ -188,7 +188,7 @@ export default function BattlePage() {
                 />
               ))}
             </div>
-             <ConditionalImage // Use ConditionalImage
+             <ConditionalImage 
                 src="https://placehold.co/1200x400.png" 
                 alt="Battle Arena Background" 
                 fill
