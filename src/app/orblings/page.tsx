@@ -1,4 +1,6 @@
 
+"use client";
+
 import Image from "next/image";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,40 +11,10 @@ import { Users, Zap, HeartHandshake } from "lucide-react";
 import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useOrblings } from "@/contexts/OrblingsContext";
+import { EditableName } from "@/components/ui/editable-name";
 
-// Placeholder Orbling Data aligned with GDD
-const placeholderOrblings = [
-  { 
-    id: 1, name: "Valiant", role: "Knight", level: 5, xp: 60, rp: 12, 
-    stats: { hp: 120, mp: 30, atk: 25, def: 45, matk: 10, mdef: 25, spd: 15 }, 
-    roleCore: "Knight Core", growthPotentials: { hp: "High", def: "High", atk: "Average"},
-    imageUrl: "https://placehold.co/150x150.png", imageHint: "knight creature" 
-  },
-  { 
-    id: 2, name: "Fury", role: "Warrior", level: 6, xp: 30, rp: 15, 
-    stats: { hp: 100, mp: 20, atk: 50, def: 30, matk: 5, mdef: 15, spd: 25 }, 
-    roleCore: "Warrior Core", growthPotentials: { atk: "High", hp: "Average", spd: "Average"},
-    imageUrl: "https://placehold.co/150x150.png", imageHint: "warrior beast" 
-  },
-  { 
-    id: 3, name: "Hawkeye", role: "Archer", level: 4, xp: 80, rp: 10, 
-    stats: { hp: 80, mp: 40, atk: 35, def: 20, matk: 20, mdef: 20, spd: 40 }, 
-    roleCore: "Archer Core", growthPotentials: { spd: "High", atk: "Average", mp: "Average"},
-    imageUrl: "https://placehold.co/150x150.png", imageHint: "archer animal" 
-  },
-  { 
-    id: 4, name: "Mystico", role: "Mage", level: 5, xp: 45, rp: 18, 
-    stats: { hp: 70, mp: 80, atk: 10, def: 15, matk: 45, mdef: 35, spd: 20 }, 
-    roleCore: "Mage Core", growthPotentials: { matk: "High", mp: "High", mdef: "Average"},
-    imageUrl: "https://placehold.co/150x150.png", imageHint: "magic spirit" 
-  },
-  { 
-    id: 5, name: "Serene", role: "Cleric", level: 4, xp: 70, rp: 16, 
-    stats: { hp: 90, mp: 70, atk: 15, def: 25, matk: 25, mdef: 40, spd: 18 }, 
-    roleCore: "Cleric Core", growthPotentials: { mdef: "High", mp: "Average", hp: "Average"},
-    imageUrl: "https://placehold.co/150x150.png", imageHint: "healing fae" 
-  },
-];
+// Placeholder Orbling Data moved to OrblingsContext.tsx
 
 const getRoleIcon = (role: string) => {
   switch (role) {
@@ -56,7 +28,8 @@ const getRoleIcon = (role: string) => {
 };
 
 export default function OrblingsPage() {
-  const activeParty = placeholderOrblings.slice(0, 3);
+  const { playerOrblings, updateOrblingName } = useOrblings();
+  const activeParty = playerOrblings.slice(0, 3); // Assuming first 3 are active for now
 
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -77,7 +50,7 @@ export default function OrblingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Your Active Party (Max 3)</CardTitle>
-              <CardDescription>These Orblings will fight by your side. Details reflect base stats and equipped Role Core effects.</CardDescription>
+              <CardDescription>These Orblings will fight by your side. Details reflect base stats and equipped Role Core effects. Click a name to edit it.</CardDescription>
             </CardHeader>
             <CardContent className="grid md:grid-cols-3 gap-4">
               {activeParty.map(orbling => (
@@ -86,7 +59,15 @@ export default function OrblingsPage() {
                     <Image src={orbling.imageUrl} alt={orbling.name} layout="fill" objectFit="cover" data-ai-hint={orbling.imageHint} />
                   </div>
                   <CardHeader>
-                    <CardTitle className="font-headline flex items-center">{getRoleIcon(orbling.role)}{orbling.name}</CardTitle>
+                    <CardTitle className="font-headline flex items-center">
+                      {getRoleIcon(orbling.role)}
+                      <EditableName 
+                        initialName={orbling.name} 
+                        onSave={(newName) => updateOrblingName(orbling.id, newName)}
+                        textClassName="text-2xl font-semibold leading-none tracking-tight" // Match CardTitle style
+                        inputClassName="text-2xl"
+                      />
+                    </CardTitle>
                     <CardDescription>Level {orbling.level} {orbling.role} | {orbling.roleCore}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2 text-xs flex-grow">
@@ -101,12 +82,12 @@ export default function OrblingsPage() {
                     </div>
                     <Separator className="my-1" />
                     <div className="space-y-0.5">
-                      <span>XP: {orbling.xp}/100</span>
-                      <Progress value={orbling.xp} className="h-2" />
+                       <span>XP: {orbling.xp}/100</span>
+                       <Progress value={orbling.xp} className="h-2" />
                     </div>
                     <div className="space-y-0.5">
-                      <span>RP: {orbling.rp}</span>
-                      <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming max RP display up to 50 for progress */}
+                       <span>RP: {orbling.rp}</span>
+                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming max RP display up to 50 for progress */}
                     </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
@@ -157,16 +138,24 @@ export default function OrblingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Orbling Collection</CardTitle>
-              <CardDescription>View all Orblings you have discovered and raised. Each Orbling is an elemental "blank slate," and its potential is clear.</CardDescription>
+              <CardDescription>View all Orblings you have discovered and raised. Each Orbling is an elemental "blank slate," and its potential is clear. Click a name to edit it.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {placeholderOrblings.map(orbling => (
+              {playerOrblings.map(orbling => (
                 <Card key={orbling.id} className="overflow-hidden text-center">
                    <div className="relative h-32 w-full">
                     <Image src={orbling.imageUrl} alt={orbling.name} layout="fill" objectFit="cover" data-ai-hint={orbling.imageHint} />
                   </div>
                   <CardHeader className="p-3">
-                    <CardTitle className="font-headline text-base flex items-center justify-center">{getRoleIcon(orbling.role)}{orbling.name}</CardTitle>
+                    <CardTitle className="font-headline text-base flex items-center justify-center">
+                      {getRoleIcon(orbling.role)}
+                      <EditableName 
+                        initialName={orbling.name} 
+                        onSave={(newName) => updateOrblingName(orbling.id, newName)}
+                        textClassName="text-base"
+                        inputClassName="text-base"
+                      />
+                    </CardTitle>
                      <CardDescription className="text-xs">Lvl {orbling.level} {orbling.role}</CardDescription>
                      <Badge variant="outline" className="text-xs mt-1">{orbling.roleCore}</Badge>
                   </CardHeader>
