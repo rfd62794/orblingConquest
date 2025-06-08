@@ -7,14 +7,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, Zap, HeartHandshake } from "lucide-react";
+import { Users, Zap, HeartHandshake, CheckCircle, XCircle } from "lucide-react"; // Added CheckCircle, XCircle
 import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useOrblings } from "@/contexts/OrblingsContext";
 import { EditableName } from "@/components/ui/editable-name";
-
-// Placeholder Orbling Data moved to OrblingsContext.tsx
 
 const getRoleIcon = (role: string) => {
   switch (role) {
@@ -28,8 +26,9 @@ const getRoleIcon = (role: string) => {
 };
 
 export default function OrblingsPage() {
-  const { playerOrblings, updateOrblingName } = useOrblings();
-  const activeParty = playerOrblings.slice(0, 3); // Assuming first 3 are active for now
+  const { playerOrblings, updateOrblingName, toggleActivePartyMember } = useOrblings();
+  const activeParty = playerOrblings.filter(orbling => orbling.isActivePartyMember);
+  const activePartyCount = activeParty.length;
 
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -49,11 +48,11 @@ export default function OrblingsPage() {
         <TabsContent value="party">
           <Card>
             <CardHeader>
-              <CardTitle className="font-headline">Your Active Party (Max 3)</CardTitle>
-              <CardDescription>These Orblings will fight by your side. Details reflect base stats and equipped Role Core effects. Click a name to edit it.</CardDescription>
+              <CardTitle className="font-headline">Your Active Party ({activePartyCount}/3)</CardTitle>
+              <CardDescription>These Orblings will fight by your side. Details reflect base stats and equipped Role Core effects. Click a name to edit it. Manage active members in the 'Collection' tab.</CardDescription>
             </CardHeader>
             <CardContent className="grid md:grid-cols-3 gap-4">
-              {activeParty.map(orbling => (
+              {activeParty.length > 0 ? activeParty.map(orbling => (
                 <Card key={orbling.id} className="overflow-hidden flex flex-col">
                   <div className="relative h-40 w-full">
                     <Image src={orbling.imageUrl} alt={orbling.name} layout="fill" objectFit="cover" data-ai-hint={orbling.imageHint} />
@@ -64,7 +63,7 @@ export default function OrblingsPage() {
                       <EditableName 
                         initialName={orbling.name} 
                         onSave={(newName) => updateOrblingName(orbling.id, newName)}
-                        textClassName="text-2xl font-semibold leading-none tracking-tight" // Match CardTitle style
+                        textClassName="text-2xl font-semibold leading-none tracking-tight"
                         inputClassName="text-2xl"
                       />
                     </CardTitle>
@@ -87,7 +86,7 @@ export default function OrblingsPage() {
                     </div>
                     <div className="space-y-0.5">
                        <span>RP: {orbling.rp}</span>
-                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming max RP display up to 50 for progress */}
+                       <Progress value={(orbling.rp / 50) * 100} className="h-2" />
                     </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
@@ -101,7 +100,11 @@ export default function OrblingsPage() {
                     <Button variant="outline" size="sm" className="w-full">View Details / Skills</Button>
                   </CardFooter>
                 </Card>
-              ))}
+              )) : (
+                <p className="md:col-span-3 text-center text-muted-foreground py-8">
+                  No Orblings in active party. Add some from your Collection.
+                </p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -138,13 +141,19 @@ export default function OrblingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Orbling Collection</CardTitle>
-              <CardDescription>View all Orblings you have discovered and raised. Each Orbling is an elemental "blank slate," and its potential is clear. Click a name to edit it.</CardDescription>
+              <CardDescription>View all Orblings. Manage your active party (max 3) from here. Click a name to edit it.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {playerOrblings.map(orbling => (
-                <Card key={orbling.id} className="overflow-hidden text-center">
+                <Card 
+                  key={orbling.id} 
+                  className={`overflow-hidden text-center flex flex-col ${orbling.isActivePartyMember ? 'border-primary ring-2 ring-primary' : ''}`}
+                >
                    <div className="relative h-32 w-full">
                     <Image src={orbling.imageUrl} alt={orbling.name} layout="fill" objectFit="cover" data-ai-hint={orbling.imageHint} />
+                     {orbling.isActivePartyMember && (
+                        <Badge className="absolute top-2 right-2 bg-primary/80 backdrop-blur-sm text-primary-foreground">Active</Badge>
+                     )}
                   </div>
                   <CardHeader className="p-3">
                     <CardTitle className="font-headline text-base flex items-center justify-center">
@@ -159,6 +168,20 @@ export default function OrblingsPage() {
                      <CardDescription className="text-xs">Lvl {orbling.level} {orbling.role}</CardDescription>
                      <Badge variant="outline" className="text-xs mt-1">{orbling.roleCore}</Badge>
                   </CardHeader>
+                  <CardFooter className="p-2 mt-auto">
+                    <Button
+                      variant={orbling.isActivePartyMember ? "outline" : "default"}
+                      size="sm"
+                      className="w-full"
+                      onClick={() => toggleActivePartyMember(orbling.id)}
+                      disabled={!orbling.isActivePartyMember && activePartyCount >= 3}
+                    >
+                      {orbling.isActivePartyMember ? 
+                        <><XCircle className="mr-2 h-4 w-4" />Remove from Active</> :
+                        <><CheckCircle className="mr-2 h-4 w-4" />Add to Active</>
+                      }
+                    </Button>
+                  </CardFooter>
                 </Card>
               ))}
                <Card className="flex items-center justify-center aspect-square border-dashed">
