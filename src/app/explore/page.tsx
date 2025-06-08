@@ -191,6 +191,30 @@ export default function ExplorePage() {
       </div>
     );
   }
+  
+  let actionCardDescription = "Select an action.";
+  if (gameOver) {
+    actionCardDescription = gameOver === "player_win" ? "Battle Won! View results at the Nexus." : "You were defeated. Better luck next time!";
+  } else if (currentActorForDisplay) {
+    if (currentActorForDisplay.isPlayer) {
+      if (isAutoBattleEnabled) {
+        actionCardDescription = `${currentActorForDisplay.name} is auto-battling...`;
+      } else if (isTargeting && activePlayerOrbling) {
+        actionCardDescription = `Choose an enemy for ${activePlayerOrbling.name} to attack.`;
+      } else if (showActionButtons) {
+        actionCardDescription = "Select an action for your Orbling.";
+      } else {
+        actionCardDescription = `Preparing ${currentActorForDisplay.name}'s turn...`;
+      }
+    } else { // Enemy turn
+      actionCardDescription = `The enemy ${currentActorForDisplay.name} is contemplating their move...`;
+    }
+  } else if (turnQueue.length === 0) {
+    actionCardDescription = "Loading participants...";
+  } else {
+    actionCardDescription = "Preparing next turn...";
+  }
+
 
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -201,14 +225,29 @@ export default function ExplorePage() {
 
       <Card className="mb-8">
         <CardHeader>
-          <CardTitle className="font-headline flex items-center gap-2">
-            <Icons.Battle className="h-6 w-6 text-destructive" /> Combat Zone
+          <div className="flex justify-between items-center">
+            <CardTitle className="font-headline flex items-center gap-2">
+              <Icons.Battle className="h-6 w-6 text-destructive" /> Combat Zone
+            </CardTitle>
+            {!gameOver && (
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="auto-battle-switch-main"
+                  checked={isAutoBattleEnabled}
+                  onCheckedChange={toggleAutoBattle}
+                  disabled={isProcessingTurn || gameOver}
+                />
+                <Label htmlFor="auto-battle-switch-main" className="text-sm whitespace-nowrap">
+                  Auto-Battle {isAutoBattleEnabled ? "ON" : "OFF"}
+                </Label>
+              </div>
+            )}
             {gameOver && (
               <Badge variant={gameOver === "player_win" ? "default" : "destructive"} className="ml-auto text-lg">
                 {gameOver === "player_win" ? "Victory!" : "Defeat!"}
               </Badge>
             )}
-          </CardTitle>
+          </div>
           <CardDescription>
             {isTargeting && activePlayerOrbling ? `Select a target for ${activePlayerOrbling.name}.` :
               !gameOver && currentActorForDisplay ? `${currentActorName}'s turn.` :
@@ -286,44 +325,15 @@ export default function ExplorePage() {
       <div className="grid md:grid-cols-2 gap-8">
         <Card>
           <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle className="font-headline">
+             <CardTitle className="font-headline">
                 {activePlayerOrbling && !gameOver && !isTargeting ? `Your Turn: ${activePlayerOrbling.name}` :
                   isTargeting && !gameOver && activePlayerOrbling ? `Targeting for ${activePlayerOrbling.name}...` :
                     gameOver ? "Battle Over" :
                       currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? `Enemy Turn: ${currentActorForDisplay.name}` :
                         "Awaiting Action"}
               </CardTitle>
-              {showActionButtons && activePlayerOrbling && !gameOver && !isAutoBattleEnabled && (
-                <div className="flex items-center space-x-2 ml-auto">
-                  <Switch
-                    id="auto-battle-switch-active"
-                    checked={isAutoBattleEnabled}
-                    onCheckedChange={toggleAutoBattle}
-                    disabled={isTargeting || isProcessingTurn || (activePlayerOrbling && activePlayerOrbling.currentHp <=0)}
-                  />
-                  <Label htmlFor="auto-battle-switch-active" className="text-sm">Auto</Label>
-                </div>
-              )}
-               {isAutoBattleEnabled && activePlayerOrbling && !gameOver && (
-                 <div className="flex items-center space-x-2 ml-auto">
-                   <Switch
-                    id="auto-battle-switch-enabled"
-                    checked={isAutoBattleEnabled}
-                    onCheckedChange={toggleAutoBattle}
-                    disabled={isProcessingTurn}
-                  />
-                  <Label htmlFor="auto-battle-switch-enabled" className="text-sm text-primary">Auto ON</Label>
-                 </div>
-               )}
-            </div>
             <CardDescription>
-              {showActionButtons && activePlayerOrbling && !gameOver && !isAutoBattleEnabled ? "Select an action for your Orbling." :
-               isAutoBattleEnabled && activePlayerOrbling && !gameOver ? `${activePlayerOrbling.name} is auto-battling...` :
-               isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
-               gameOver ? (gameOver === "player_win" ? "Battle Won! View results at the Nexus." : "You were defeated. Better luck next time!") :
-               currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
-               turnQueue.length === 0 ? "Loading actions..." : "Select an action."}
+              {actionCardDescription}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
