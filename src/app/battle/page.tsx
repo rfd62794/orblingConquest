@@ -1,4 +1,6 @@
 
+"use client";
+
 import Image from "next/image";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,22 +8,47 @@ import { Icons } from "@/components/icons";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button"; // Added Button import
+import { Button } from "@/components/ui/button";
+import React, { useState, useEffect, useCallback } from "react";
 
-// Placeholder Orbling Data for Battle
-const playerParty = [
-  { id: 1, name: "Valiant", role: "Knight", hp: 120, maxHp: 120, mp: 30, maxMp: 30, imageUrl: "https://placehold.co/80x80.png", imageHint: "knight creature sprite" },
-  { id: 2, name: "Fury", role: "Warrior", hp: 100, maxHp: 100, mp: 20, maxMp: 20, imageUrl: "https://placehold.co/80x80.png", imageHint: "warrior beast sprite" },
-  { id: 3, name: "Hawkeye", role: "Archer", hp: 80, maxHp: 80, mp: 40, maxMp: 40, imageUrl: "https://placehold.co/80x80.png", imageHint: "archer animal sprite" },
+interface OrblingStats {
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  atk: number;
+  def: number;
+  matk: number;
+  mdef: number;
+  spd: number;
+}
+
+interface Orbling extends OrblingStats {
+  id: number;
+  name: string;
+  role: string;
+  imageUrl: string;
+  imageHint: string;
+  isPlayer: boolean;
+  currentHp: number;
+  currentMp: number;
+}
+
+const initialPlayerPartyData: Omit<Orbling, 'isPlayer' | 'currentHp' | 'currentMp'>[] = [
+  { id: 1, name: "Valiant", role: "Knight", hp: 120, maxHp: 120, mp: 30, maxMp: 30, atk: 25, def: 45, matk: 10, mdef: 25, spd: 15, imageUrl: "https://placehold.co/80x80.png", imageHint: "knight creature sprite" },
+  { id: 2, name: "Fury", role: "Warrior", hp: 100, maxHp: 100, mp: 20, maxMp: 20, atk: 50, def: 30, matk: 5, mdef: 15, spd: 25, imageUrl: "https://placehold.co/80x80.png", imageHint: "warrior beast sprite" },
+  { id: 3, name: "Hawkeye", role: "Archer", hp: 80, maxHp: 80, mp: 40, maxMp: 40, atk: 35, def: 20, matk: 20, mdef: 20, spd: 40, imageUrl: "https://placehold.co/80x80.png", imageHint: "archer animal sprite" },
 ];
 
-const enemyParty = [
-  { id: 101, name: "Gruntling", role: "Basic Orbling", hp: 70, maxHp: 70, mp: 10, maxMp: 10, imageUrl: "https://placehold.co/80x80.png", imageHint: "basic monster sprite" },
-  { id: 102, name: "Rockhide", role: "Knight Orbling", hp: 150, maxHp: 150, mp: 20, maxMp: 20, imageUrl: "https://placehold.co/80x80.png", imageHint: "rock tank sprite" },
+const initialEnemyPartyData: Omit<Orbling, 'isPlayer' | 'currentHp' | 'currentMp'>[] = [
+  { id: 101, name: "Gruntling", role: "Basic Orbling", hp: 70, maxHp: 70, mp: 10, maxMp: 10, atk: 20, def: 10, matk: 5, mdef: 5, spd: 10, imageUrl: "https://placehold.co/80x80.png", imageHint: "basic monster sprite" },
+  { id: 102, name: "Rockhide", role: "Knight Orbling", hp: 150, maxHp: 150, mp: 20, maxMp: 20, atk: 30, def: 50, matk: 5, mdef: 30, spd: 5, imageUrl: "https://placehold.co/80x80.png", imageHint: "rock tank sprite" },
+  { id: 103, name: "Shadowfang", role: "Warrior Orbling", hp: 90, maxHp: 90, mp: 15, maxMp: 15, atk: 45, def: 25, matk: 10, mdef: 10, spd: 30, imageUrl: "https://placehold.co/80x80.png", imageHint: "shadow wolf sprite" },
 ];
+
 
 const getRoleIcon = (role: string) => {
-  const orblingRole = role.split(" ")[0]; // Basic Orbling -> Basic, Knight Orbling -> Knight
+  const orblingRole = role.split(" ")[0];
   switch (orblingRole) {
     case "Knight": return <Icons.Knight className="h-4 w-4" />;
     case "Warrior": return <Icons.Warrior className="h-4 w-4" />;
@@ -32,30 +59,207 @@ const getRoleIcon = (role: string) => {
   }
 };
 
-
 interface OrblingBattleCardProps {
-  orbling: { id: number; name: string; role: string; hp: number; maxHp: number; mp: number; maxMp: number; imageUrl: string; imageHint: string; };
-  isPlayer?: boolean;
+  orbling: Orbling;
+  onClick?: () => void;
+  isSelected?: boolean;
+  isTargetable?: boolean;
+  isDefeated?: boolean;
 }
 
-function OrblingBattleCard({ orbling, isPlayer = true }: OrblingBattleCardProps) {
+function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefeated }: OrblingBattleCardProps) {
+  const cardClasses = `flex flex-col items-center p-3 bg-card/80 shadow-md transition-all
+    ${isDefeated ? 'opacity-50 grayscale' : ''}
+    ${isTargetable ? 'cursor-pointer ring-2 ring-accent hover:ring-primary' : ''}
+    ${isSelected ? 'ring-2 ring-primary scale-105' : ''}
+  `;
+
   return (
-    <Card className="flex flex-col items-center p-3 bg-card/80 shadow-md">
+    <Card className={cardClasses} onClick={isDefeated ? undefined : onClick}>
       <Image src={orbling.imageUrl} alt={orbling.name} width={64} height={64} className="rounded-md mb-2" data-ai-hint={orbling.imageHint} />
       <p className="font-semibold text-sm flex items-center gap-1">{getRoleIcon(orbling.role)} {orbling.name}</p>
-      <Badge variant="outline" className="text-xs mb-1">{orbling.role}</Badge>
+      <Badge variant={orbling.isPlayer ? "default" : "destructive"} className="text-xs mb-1">{orbling.role}</Badge>
       <div className="w-full text-xs space-y-1">
-        <div className="flex items-center justify-between"><span>HP:</span><span>{orbling.hp}/{orbling.maxHp}</span></div>
-        <Progress value={(orbling.hp/orbling.maxHp)*100} className="h-1.5" />
-        <div className="flex items-center justify-between"><span>MP:</span><span>{orbling.mp}/{orbling.maxMp}</span></div>
-        <Progress value={(orbling.mp/orbling.maxMp)*100} className="h-1.5 bg-blue-500/50" indicatorClassName="bg-blue-500"/>
+        <div className="flex items-center justify-between"><span>HP:</span><span>{orbling.currentHp}/{orbling.maxHp}</span></div>
+        <Progress value={(orbling.currentHp/orbling.maxHp)*100} className="h-1.5" indicatorClassName={orbling.isPlayer ? "bg-primary" : "bg-destructive"} />
+        <div className="flex items-center justify-between"><span>MP:</span><span>{orbling.currentMp}/{orbling.maxMp}</span></div>
+        <Progress value={(orbling.currentMp/orbling.maxMp)*100} className="h-1.5 bg-blue-500/50" indicatorClassName="bg-blue-500"/>
       </div>
+      {isDefeated && <p className="text-xs text-destructive-foreground mt-1 bg-destructive/80 px-1 rounded-sm">Defeated</p>}
     </Card>
   )
 }
 
-
 export default function BattlePage() {
+  const [playerParty, setPlayerParty] = useState<Orbling[]>([]);
+  const [enemyParty, setEnemyParty] = useState<Orbling[]>([]);
+  const [battleLog, setBattleLog] = useState<string[]>([]);
+  const [turnQueue, setTurnQueue] = useState<Orbling[]>([]);
+  const [currentTurnIndex, setCurrentTurnIndex] = useState(0);
+  const [activePlayerOrbling, setActivePlayerOrbling] = useState<Orbling | null>(null);
+  const [selectedTarget, setSelectedTarget] = useState<Orbling | null>(null);
+  const [isTargeting, setIsTargeting] = useState(false);
+  const [gameOver, setGameOver] = useState<"player_win" | "enemy_win" | null>(null);
+  const [showActionButtons, setShowActionButtons] = useState(false);
+
+  const initializeBattle = useCallback(() => {
+    const pParty = initialPlayerPartyData.map(o => ({ ...o, currentHp: o.hp, currentMp: o.mp, isPlayer: true }));
+    const eParty = initialEnemyPartyData.map(o => ({ ...o, currentHp: o.hp, currentMp: o.mp, isPlayer: false }));
+    setPlayerParty(pParty);
+    setEnemyParty(eParty);
+
+    const allOrblings = [...pParty, ...eParty].sort((a, b) => b.spd - a.spd);
+    setTurnQueue(allOrblings);
+    setCurrentTurnIndex(0);
+    setBattleLog(["Battle started!"]);
+    setActivePlayerOrbling(null);
+    setSelectedTarget(null);
+    setIsTargeting(false);
+    setGameOver(null);
+    setShowActionButtons(false);
+  }, []);
+
+  useEffect(() => {
+    initializeBattle();
+  }, [initializeBattle]);
+
+  const addLogMessage = useCallback((message: string) => {
+    setBattleLog(prev => [message, ...prev.slice(0, 19)]); // Keep last 20 messages
+  }, []);
+
+  const handleNextTurn = useCallback(() => {
+    setSelectedTarget(null);
+    setIsTargeting(false);
+    setShowActionButtons(false);
+
+    const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
+    const livingEnemyOrblings = enemyParty.filter(o => o.currentHp > 0);
+
+    if (livingPlayerOrblings.length === 0) {
+      setGameOver("enemy_win");
+      addLogMessage("All player Orblings defeated! Enemy wins!");
+      return;
+    }
+    if (livingEnemyOrblings.length === 0) {
+      setGameOver("player_win");
+      addLogMessage("All enemy Orblings defeated! Player wins!");
+      return;
+    }
+
+    let nextIndex = currentTurnIndex;
+    let nextOrblingFound = false;
+    for (let i = 0; i < turnQueue.length; i++) {
+      nextIndex = (currentTurnIndex + 1 + i) % turnQueue.length;
+      if (turnQueue[nextIndex].currentHp > 0) {
+        nextOrblingFound = true;
+        break;
+      }
+    }
+    
+    if (nextOrblingFound) {
+      setCurrentTurnIndex(nextIndex);
+    } else {
+      // This case should ideally not happen if win/loss is checked correctly
+      setGameOver(livingPlayerOrblings.length > 0 ? "player_win" : "enemy_win");
+    }
+
+  }, [currentTurnIndex, turnQueue, playerParty, enemyParty, addLogMessage]);
+
+  const updateOrblingHP = useCallback((targetId: number, damage: number, isPlayerTarget: boolean) => {
+    const partyUpdater = isPlayerTarget ? setPlayerParty : setEnemyParty;
+    partyUpdater(prevParty => prevParty.map(o => {
+      if (o.id === targetId) {
+        const newHp = Math.max(0, o.currentHp - damage);
+        if (newHp === 0) addLogMessage(`${o.name} has been defeated!`);
+        return { ...o, currentHp: newHp };
+      }
+      return o;
+    }));
+  }, [addLogMessage]);
+
+
+  const handlePlayerAttack = useCallback((attacker: Orbling, target: Orbling) => {
+    if (!attacker || !target || gameOver) return;
+
+    const damage = Math.max(1, attacker.atk - target.def);
+    addLogMessage(`${attacker.name} attacks ${target.name} for ${damage} damage!`);
+    updateOrblingHP(target.id, damage, !target.isPlayer); // target.isPlayer is true for player party, so !target.isPlayer for enemy party
+    
+    // Update turnQueue with new HP values
+    setTurnQueue(prev => prev.map(o => o.id === target.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
+    
+    setTimeout(handleNextTurn, 1000);
+  }, [gameOver, addLogMessage, updateOrblingHP, handleNextTurn]);
+  
+
+  const handleEnemyTurn = useCallback((enemy: Orbling) => {
+    if (gameOver) return;
+
+    const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
+    if (livingPlayerOrblings.length === 0) {
+      handleNextTurn(); // Should trigger game over
+      return;
+    }
+
+    const randomTarget = livingPlayerOrblings[Math.floor(Math.random() * livingPlayerOrblings.length)];
+    const damage = Math.max(1, enemy.atk - randomTarget.def);
+    
+    addLogMessage(`${enemy.name} attacks ${randomTarget.name} for ${damage} damage!`);
+    updateOrblingHP(randomTarget.id, damage, true);
+
+    // Update turnQueue with new HP values
+    setTurnQueue(prev => prev.map(o => o.id === randomTarget.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
+
+    setTimeout(handleNextTurn, 1200); // Slightly longer delay for enemy action
+  }, [gameOver, playerParty, addLogMessage, updateOrblingHP, handleNextTurn]);
+
+
+  useEffect(() => {
+    if (gameOver || turnQueue.length === 0) return;
+
+    const currentOrbling = turnQueue[currentTurnIndex];
+    if (currentOrbling.currentHp <= 0) {
+      handleNextTurn(); // Skip defeated Orbling's turn
+      return;
+    }
+
+    addLogMessage(`It's ${currentOrbling.name}'s turn.`);
+    if (currentOrbling.isPlayer) {
+      setActivePlayerOrbling(currentOrbling);
+      setShowActionButtons(true);
+      setIsTargeting(false);
+    } else {
+      setActivePlayerOrbling(null);
+      setShowActionButtons(false);
+      // Delay enemy action slightly for readability
+      const enemyActionTimeout = setTimeout(() => {
+        handleEnemyTurn(currentOrbling);
+      }, 1000);
+      return () => clearTimeout(enemyActionTimeout);
+    }
+  }, [currentTurnIndex, turnQueue, gameOver, addLogMessage, handleEnemyTurn, handleNextTurn]);
+
+
+  const onAttackClick = () => {
+    if (!activePlayerOrbling || gameOver) return;
+    setIsTargeting(true);
+    setShowActionButtons(false);
+    addLogMessage(`${activePlayerOrbling.name}, select a target to attack.`);
+  };
+
+  const onTargetSelect = (target: Orbling) => {
+    if (!activePlayerOrbling || !isTargeting || target.currentHp <= 0 || gameOver) return;
+    setSelectedTarget(target);
+    handlePlayerAttack(activePlayerOrbling, target);
+  };
+  
+  const currentActorName = turnQueue[currentTurnIndex]?.name || "Someone";
+
+
+  if (turnQueue.length === 0) {
+    return <div className="container mx-auto p-8 text-center">Loading battle...</div>;
+  }
+
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
@@ -63,85 +267,116 @@ export default function BattlePage() {
         description="Face-to-face, 3v3 turn-based combat. Turn order is determined by Speed (SPD). Master the Role Trinity: Tank, Striker, Support."
       />
 
-      {/* Battle View - Player vs Enemy */}
       <Card className="mb-8">
         <CardHeader>
             <CardTitle className="font-headline flex items-center gap-2">
                 <Icons.Battle className="h-6 w-6 text-destructive" /> Combat Zone
+                 {gameOver && (
+                    <Badge variant={gameOver === "player_win" ? "default" : "destructive"} className="ml-auto text-lg">
+                        {gameOver === "player_win" ? "Victory!" : "Defeat!"}
+                    </Badge>
+                )}
             </CardTitle>
-            <CardDescription>The heat of the battle unfolds here. Enemy Orblings mirror player Roles.</CardDescription>
+            <CardDescription>
+                {isTargeting ? `Select a target for ${activePlayerOrbling?.name}.` : 
+                 !gameOver ? `${currentActorName}'s turn.` : 
+                 "The battle has concluded."}
+            </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
           <div className="relative aspect-[16/7] bg-background border-2 border-dashed border-border rounded-lg flex items-end justify-around p-4 overflow-hidden">
-            {/* Player Party Display */}
             <div className="flex gap-2 sm:gap-4 z-10">
               {playerParty.map((orbling) => (
-                <OrblingBattleCard key={orbling.id} orbling={orbling} isPlayer={true} />
+                <OrblingBattleCard 
+                  key={orbling.id} 
+                  orbling={orbling} 
+                  isDefeated={orbling.currentHp <= 0}
+                />
               ))}
             </div>
             
-            {/* VS Separator */}
             <div className="absolute inset-0 flex items-center justify-center">
                 <p className="font-headline text-4xl text-muted-foreground/50 transform -skew-y-6">VS</p>
             </div>
 
-            {/* Enemy Party Display */}
             <div className="flex gap-2 sm:gap-4 z-10">
               {enemyParty.map((orbling) => (
-                 <OrblingBattleCard key={orbling.id} orbling={orbling} isPlayer={false}/>
+                 <OrblingBattleCard 
+                    key={orbling.id} 
+                    orbling={orbling} 
+                    isDefeated={orbling.currentHp <= 0}
+                    isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0}
+                    isSelected={selectedTarget?.id === orbling.id}
+                    onClick={() => onTargetSelect(orbling)}
+                />
               ))}
             </div>
              <Image src="https://placehold.co/1200x350.png" alt="Battle Arena Background" layout="fill" objectFit="cover" className="opacity-20" data-ai-hint="battle arena fantasy" />
           </div>
           <Separator className="my-6" />
-          <p className="text-center text-muted-foreground">
-            Battle interface, turn queue, skill selection, and action log will be displayed here.
-          </p>
+           {gameOver && (
+            <div className="text-center">
+                <Button onClick={initializeBattle} size="lg">Restart Battle</Button>
+            </div>
+          )}
         </CardContent>
       </Card>
       
       <div className="grid md:grid-cols-2 gap-8">
-        {/* Player Action Panel (Placeholder) */}
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Your Turn: Valiant</CardTitle>
-            <CardDescription>Select an action for your Orbling.</CardDescription>
+            <CardTitle className="font-headline">
+                {activePlayerOrbling && !gameOver ? `Your Turn: ${activePlayerOrbling.name}` : isTargeting ? `Targeting...` : gameOver ? "Battle Over" : "Enemy Turn"}
+            </CardTitle>
+            <CardDescription>
+              {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." : 
+               isTargeting && !gameOver ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
+               gameOver ? (gameOver === "player_win" ? "Congratulations!" : "Better luck next time!") :
+               "The enemy is contemplating their move..."}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-             <Button className="w-full">Attack</Button>
-             <Button variant="outline" className="w-full">Use Skill (e.g. Taunt)</Button>
-             <Button variant="outline" className="w-full">Defend</Button>
-             <Button variant="ghost" className="w-full text-muted-foreground">Pass Turn / Use Item</Button>
+             <Button 
+                className="w-full" 
+                onClick={onAttackClick}
+                disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}
+             >
+                <Icons.Warrior className="mr-2"/>Attack
+             </Button>
+             <Button variant="outline" className="w-full" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}>
+                <Icons.Mage className="mr-2"/>Use Skill (Not Implemented)
+             </Button>
+             <Button variant="outline" className="w-full" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}>
+                <Icons.Knight className="mr-2"/>Defend (Not Implemented)
+            </Button>
+             <Button variant="ghost" className="w-full text-muted-foreground" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}>Pass Turn / Use Item (Not Implemented)</Button>
           </CardContent>
         </Card>
 
-        {/* Battle Log (Placeholder) */}
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Battle Log</CardTitle>
             <CardDescription>Events of the battle.</CardDescription>
           </CardHeader>
-          <CardContent className="h-[150px] overflow-y-auto bg-muted/30 p-3 rounded-md text-sm space-y-1">
-            <p><span className="text-primary font-semibold">Valiant</span> used <span className="text-blue-500">Shield Bash</span> on <span className="text-destructive">Gruntling</span>!</p>
-            <p><span className="text-destructive font-semibold">Gruntling</span> took 15 damage.</p>
-            <p><span className="text-destructive font-semibold">Rockhide</span> used <span className="text-blue-500">Taunt</span>. Party defense raised!</p>
-            <p>Turn order: Valiant, Hawkeye, Rockhide, Fury, Gruntling.</p>
+          <CardContent className="h-[150px] overflow-y-auto bg-muted/30 p-3 rounded-md text-sm space-y-1.5">
+            {battleLog.map((log, index) => (
+              <p key={index} className="leading-tight">{log}</p>
+            ))}
           </CardContent>
         </Card>
       </div>
 
-
       <section className="mt-12">
         <h3 className="font-headline text-2xl font-semibold mb-4 text-center md:text-left">Core Battle Mechanics (GDD)</h3>
         <ul className="list-disc list-inside space-y-2 text-muted-foreground bg-card p-6 rounded-lg shadow">
-          <li>Turn order determined by Speed (SPD) stat.</li>
-          <li>Physical damage (ATK vs DEF) and Magical damage (MATK vs MDEF).</li>
-          <li>Distinct skill sets for Roles (e.g., Melee Striker: high single-target; Ranged Striker: multi-hit, status; Magical Striker: AoE, utility).</li>
-          <li>XP and RP shared equally among all 3 active party members after victory.</li>
-          <li>Skills unlocked via RP in Role Core's linear skill tree.</li>
-          <li>Status effects and buffs/debuffs.</li>
-          <li>Enemy Orbling AI with role-specific behaviors and drops.</li>
-          <li>Victory/Defeat screens and rewards (Gold, Materials).</li>
+          <li>Turn order determined by Speed (SPD) stat. (Implemented)</li>
+          <li>Physical damage (ATK vs DEF) and Magical damage (MATK vs MDEF). (Basic ATK vs DEF Implemented)</li>
+          <li>Distinct skill sets for Roles (e.g., Melee Striker: high single-target; Ranged Striker: multi-hit, status; Magical Striker: AoE, utility). (Foundation laid)</li>
+          <li>XP and RP shared equally among all 3 active party members after victory. (To be implemented)</li>
+          <li>Skills unlocked via RP in Role Core's linear skill tree. (To be implemented)</li>
+          <li>Status effects and buffs/debuffs. (To be implemented)</li>
+          <li>Enemy Orbling AI with role-specific behaviors and drops. (Basic AI Implemented)</li>
+          <li>Victory/Defeat screens and rewards (Gold, Materials). (Victory/Defeat state Implemented)</li>
         </ul>
       </section>
     </div>
