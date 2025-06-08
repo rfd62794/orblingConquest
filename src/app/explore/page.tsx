@@ -98,7 +98,7 @@ function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefea
 }
 
 export default function ExplorePage() {
-  const { gameData, isGameLoaded } = useGameData();
+  const { gameData, isGameLoaded, saveGame } = useGameData(); // Added saveGame
   const { toast } = useToast();
   const {
     playerParty: battlePlayerParty,
@@ -148,6 +148,9 @@ export default function ExplorePage() {
       setIsActivelyExploring(true);
       setPostBattleMessage(null); 
     } else {
+       // This case implies initializeBattle found no healthy party members, which should be caught by above checks
+       // but as a safeguard:
+       toast({ title: "Exploration Failed", description: "Could not start exploration. Ensure party is healthy and selected.", variant: "destructive" });
        setIsActivelyExploring(false);
     }
   };
@@ -158,21 +161,24 @@ export default function ExplorePage() {
       if (gameOver === "player_win") {
         setPostBattleMessage("Victory! You have successfully cleared the area.");
         toast({ title: "Victory!", description: "You defeated all enemies!" });
+        // Potentially add rewards and save game here
+        saveGame(); // Save game on victory
       } else if (gameOver === "enemy_win") {
         setPostBattleMessage("Defeat! Your party has been wiped out. Rest your Orblings before trying again.");
         toast({ title: "Defeat!", description: "Your party was overcome. Rest and try again.", variant: "destructive" });
+        // Save game on defeat to persist HP loss
+        saveGame();
       }
     }
-  }, [gameOver, toast]);
+  }, [gameOver, toast, saveGame]);
 
 
   const currentActorName = currentActorForDisplay?.name || "Someone";
 
-  if (!isGameLoaded && !isActivelyExploring) { // Only show full page loader if not in active battle
+  if (!isGameLoaded && !isActivelyExploring) { 
     return <div className="container mx-auto p-8 text-center">Loading exploration data...</div>;
   }
 
-  // --- Exploration Hub UI (Not Actively Exploring) ---
   if (!isActivelyExploring) {
     return (
       <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
@@ -233,7 +239,6 @@ export default function ExplorePage() {
     );
   }
 
-  // --- Active Battle UI (isActivelyExploring is true) ---
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
@@ -258,19 +263,40 @@ export default function ExplorePage() {
             </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
-          <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg flex justify-between items-start p-4 overflow-hidden">
-            <div className="flex flex-col gap-2 sm:gap-3 z-10">
-              {battlePlayerParty.map((orbling) => (
-                <OrblingBattleCard 
-                  key={`player-${orbling.id}`} 
-                  orbling={orbling} 
-                  isDefeated={orbling.currentHp <= 0}
-                  isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
-                  updateOrblingName={updateOrblingName} 
-                />
-              ))}
-            </div>
+          <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg p-4 overflow-hidden">
             
+            <div className="flex justify-between items-start h-full w-full">
+              {/* Player Party */}
+              <div className="flex flex-col gap-2 sm:gap-3 z-10">
+                {battlePlayerParty.map((orbling) => (
+                  <OrblingBattleCard 
+                    key={`player-${orbling.id}`} 
+                    orbling={orbling} 
+                    isDefeated={orbling.currentHp <= 0}
+                    isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
+                    updateOrblingName={updateOrblingName} 
+                  />
+                ))}
+              </div>
+              
+              {/* Enemy Party */}
+              <div className="flex flex-col gap-2 sm:gap-3 z-10">
+                {battleEnemyParty.map((orbling) => (
+                  <OrblingBattleCard 
+                      key={`enemy-${orbling.id}`} 
+                      orbling={orbling} 
+                      isDefeated={orbling.currentHp <= 0}
+                      isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer && !gameOver}
+                      isSelected={selectedTarget?.id === orbling.id && !gameOver}
+                      onClick={() => onTargetSelect(orbling)}
+                      isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
+                      updateOrblingName={updateOrblingName} 
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Turn Order Display - Absolutely positioned */}
             {!gameOver && turnQueue.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
                   <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
@@ -291,21 +317,8 @@ export default function ExplorePage() {
                   </div>
               </div>
             )}
-
-            <div className="flex flex-col gap-2 sm:gap-3 z-10">
-              {battleEnemyParty.map((orbling) => (
-                 <OrblingBattleCard 
-                    key={`enemy-${orbling.id}`} 
-                    orbling={orbling} 
-                    isDefeated={orbling.currentHp <= 0}
-                    isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer && !gameOver}
-                    isSelected={selectedTarget?.id === orbling.id && !gameOver}
-                    onClick={() => onTargetSelect(orbling)}
-                    isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
-                    updateOrblingName={updateOrblingName} 
-                />
-              ))}
-            </div>
+            
+            {/* Background Image - Absolutely positioned */}
              <ConditionalImage 
                 src="https://placehold.co/1200x400.png" 
                 alt="Battle Arena Background" 
