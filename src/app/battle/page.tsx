@@ -160,13 +160,15 @@ export default function BattlePage() {
       setCurrentTurnIndex(nextIndex);
     } else {
       // This case should ideally not happen if win/loss is checked correctly
-      setGameOver(livingPlayerOrblings.length > 0 ? "player_win" : "enemy_win");
+      // However, as a fallback, determine winner based on remaining living orblings
+      const stillLivingPlayers = turnQueue.filter(o => o.isPlayer && o.currentHp > 0).length > 0;
+      setGameOver(stillLivingPlayers ? "player_win" : "enemy_win");
     }
 
   }, [currentTurnIndex, turnQueue, playerParty, enemyParty, addLogMessage]);
 
-  const updateOrblingHP = useCallback((targetId: number, damage: number, isPlayerTarget: boolean) => {
-    const partyUpdater = isPlayerTarget ? setPlayerParty : setEnemyParty;
+  const updateOrblingHP = useCallback((targetId: number, damage: number, isTargetInPlayerParty: boolean) => {
+    const partyUpdater = isTargetInPlayerParty ? setPlayerParty : setEnemyParty;
     partyUpdater(prevParty => prevParty.map(o => {
       if (o.id === targetId) {
         const newHp = Math.max(0, o.currentHp - damage);
@@ -183,9 +185,9 @@ export default function BattlePage() {
 
     const damage = Math.max(1, attacker.atk - target.def);
     addLogMessage(`${attacker.name} attacks ${target.name} for ${damage} damage!`);
-    updateOrblingHP(target.id, damage, !target.isPlayer); // target.isPlayer is true for player party, so !target.isPlayer for enemy party
+    // Player attacks an enemy, so target.isPlayer is false.
+    updateOrblingHP(target.id, damage, target.isPlayer); 
     
-    // Update turnQueue with new HP values
     setTurnQueue(prev => prev.map(o => o.id === target.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
     
     setTimeout(handleNextTurn, 1000);
@@ -197,7 +199,7 @@ export default function BattlePage() {
 
     const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
     if (livingPlayerOrblings.length === 0) {
-      handleNextTurn(); // Should trigger game over
+      handleNextTurn(); 
       return;
     }
 
@@ -205,12 +207,12 @@ export default function BattlePage() {
     const damage = Math.max(1, enemy.atk - randomTarget.def);
     
     addLogMessage(`${enemy.name} attacks ${randomTarget.name} for ${damage} damage!`);
-    updateOrblingHP(randomTarget.id, damage, true);
+    // Enemy attacks a player, so randomTarget.isPlayer is true.
+    updateOrblingHP(randomTarget.id, damage, randomTarget.isPlayer);
 
-    // Update turnQueue with new HP values
     setTurnQueue(prev => prev.map(o => o.id === randomTarget.id ? {...o, currentHp: Math.max(0, o.currentHp - damage)} : o));
 
-    setTimeout(handleNextTurn, 1200); // Slightly longer delay for enemy action
+    setTimeout(handleNextTurn, 1200); 
   }, [gameOver, playerParty, addLogMessage, updateOrblingHP, handleNextTurn]);
 
 
@@ -219,7 +221,7 @@ export default function BattlePage() {
 
     const currentOrbling = turnQueue[currentTurnIndex];
     if (currentOrbling.currentHp <= 0) {
-      handleNextTurn(); // Skip defeated Orbling's turn
+      handleNextTurn(); 
       return;
     }
 
@@ -231,7 +233,6 @@ export default function BattlePage() {
     } else {
       setActivePlayerOrbling(null);
       setShowActionButtons(false);
-      // Delay enemy action slightly for readability
       const enemyActionTimeout = setTimeout(() => {
         handleEnemyTurn(currentOrbling);
       }, 1000);
