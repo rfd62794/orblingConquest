@@ -1,30 +1,30 @@
 
 // src/services/BattleOutcomeService.ts
-import type { BattleOutcome, Orbling as BattleOrbling, LevelUpResult, useBattleStateStore, BattleStateActions } from './BattleStateService';
+import type { BattleOutcome, Orbling as BattleOrbling, LevelUpResult, BattleStateActions } from './BattleStateService';
 import type { GameDataContextType } from '@/contexts/GameDataContext';
 import { XP_REWARD_PER_BATTLE, RP_REWARD_PER_BATTLE } from '@/data/battleConstants';
 
 export class BattleOutcomeService {
   private gameDataManager: Pick<GameDataContextType, 'awardBattleRewards' | 'updatePlayerOrblingBattleStats' | 'incrementCurrentAreaWins' | 'saveGame'>;
   private toast: (options: { title: string; description?: string; variant?: "default" | "destructive", duration?: number }) => void;
-  private battleActions: BattleStateActions; // From the store
+  private battleActions: BattleStateActions;
 
 
   constructor(
     gameDataManager: Pick<GameDataContextType, 'awardBattleRewards' | 'updatePlayerOrblingBattleStats' | 'incrementCurrentAreaWins' | 'saveGame'>,
     toast: (options: { title: string; description?: string; variant?: "default" | "destructive", duration?: number }) => void,
-    battleActions: BattleStateActions // Pass the battle store actions
+    battleActions: BattleStateActions
   ) {
     this.gameDataManager = gameDataManager;
     this.toast = toast;
-    this.battleActions = battleActions; // Store it
+    this.battleActions = battleActions;
   }
 
   public processBattleConclusion(
     gameOverState: "player_win" | "enemy_win",
     playerPartyFromBattle: BattleOrbling[],
-    // enemyPartyFromBattle: BattleOrbling[] // Currently not used for rewards
   ): BattleOutcome | null {
+    console.log("[BattleOutcomeService] processBattleConclusion called with:", gameOverState);
     let outcome: BattleOutcome | null = null;
 
     if (gameOverState === "player_win") {
@@ -33,13 +33,16 @@ export class BattleOutcomeService {
       const rpGained = RP_REWARD_PER_BATTLE;
 
       const rewardsInput = playerPartyFromBattle
-        .filter(p => p.currentHp > 0 || gameOverState === "player_win") // Reward if player wins, even if some fainted
         .map(p => ({ orblingId: p.id, xpGained, rpGained }));
+      
+      console.log("[BattleOutcomeService] Rewards input for player_win:", JSON.stringify(rewardsInput));
 
       const levelUpResults = this.gameDataManager.awardBattleRewards(rewardsInput);
+      console.log("[BattleOutcomeService] Level up results from awardBattleRewards:", JSON.stringify(levelUpResults));
+
       outcome = {
-        totalXpAwarded: xpGained * rewardsInput.length, // This might be more accurately summed from results
-        totalRpAwarded: rpGained * rewardsInput.length, // Same as above
+        totalXpAwarded: xpGained * rewardsInput.length,
+        totalRpAwarded: rpGained * rewardsInput.length,
         individualResults: levelUpResults
       };
       this.toast({ title: "Victory!", description: "You won the battle and gained rewards!" });
@@ -53,11 +56,12 @@ export class BattleOutcomeService {
     });
 
     if (outcome) {
-      this.battleActions.setBattleOutcome(outcome); // Set outcome in Zustand store
+      console.log("[BattleOutcomeService] Setting battle outcome in store:", JSON.stringify(outcome));
+      this.battleActions.setBattleOutcome(outcome);
       this.gameDataManager.saveGame();
+    } else {
+      console.warn("[BattleOutcomeService] Outcome was null, not setting in store.");
     }
-    return outcome; // Return it for any immediate use, though it's also in store
+    return outcome;
   }
 }
-
-    

@@ -206,6 +206,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const awardBattleRewards = useCallback((rewardsInput: Array<{ orblingId: number; xpGained: number; rpGained: number }>): LevelUpResult[] => {
+    console.log("[GameDataContext] awardBattleRewards called with:", JSON.stringify(rewardsInput));
     const results: LevelUpResult[] = [];
     rewardsInput.forEach(reward => {
       const orbling = OrblingDataService.getOrbling(reward.orblingId);
@@ -216,40 +217,42 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
 
         let didLevelUp = false;
         let levelsGained = 0;
-        const XP_TO_LEVEL_UP = 100; // Centralize this
+        const XP_TO_LEVEL_UP = 100;
 
-        while (orbling.xp >= XP_TO_LEVEL_UP && orbling.level < 100) { // Max level 100
+        while (orbling.xp >= XP_TO_LEVEL_UP && orbling.level < 100) {
           orbling.xp -= XP_TO_LEVEL_UP;
           levelsGained++;
           didLevelUp = true;
         }
-
-        let newStats = orbling.stats; // Default to old stats if no level up
+        
+        let newStats = orbling.stats;
         if (didLevelUp) {
           const updatedOrbling = OrblingDataService.applyLevelUp(orbling.id, levelsGained);
           if (updatedOrbling) {
             newStats = updatedOrbling.stats;
-             toast({
-                 id: `levelup-${orbling.id}-${Date.now()}`,
-                 title: "Level Up!",
-                 description: `${updatedOrbling.name} grew to Level ${updatedOrbling.level}!`,
-            });
+            // Individual level up toast removed from here
           }
         } else {
-           OrblingDataService.updateOrbling(orbling); // Save XP/RP gains even if no level up
+           OrblingDataService.updateOrbling(orbling);
         }
         
+        const finalOrblingState = OrblingDataService.getOrbling(reward.orblingId) || orbling;
+
         results.push({
-          id: orbling.id, name: orbling.name, oldLevel, newLevel: orbling.level, didLevelUp,
-          newStats: newStats, // This should be the fully recalculated stats
+          id: finalOrblingState.id, name: finalOrblingState.name, oldLevel, newLevel: finalOrblingState.level, didLevelUp,
+          newStats: finalOrblingState.stats,
           xpGained: reward.xpGained, rpGained: reward.rpGained,
         });
+      } else {
+        console.warn(`[GameDataContext] Orbling with ID ${reward.orblingId} not found during reward processing.`);
       }
     });
+    console.log("[GameDataContext] Calculated LevelUpResults:", JSON.stringify(results));
     syncContextStateFromServices();
     saveGame();
     return results;
-  }, [toast, saveGame, syncContextStateFromServices]);
+  }, [saveGame, syncContextStateFromServices]);
+
 
   const incrementCurrentAreaWins = useCallback(() => {
     const newWins = ExplorationTrackingService.incrementAreaWins();

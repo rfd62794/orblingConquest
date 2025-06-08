@@ -60,13 +60,11 @@ export default function ExplorePage() {
     }
   };
 
-  // Effect to display post-battle messages when returning from /battle
-  // This relies on gameOver and battleOutcome from useBattleLogic, which are from Zustand.
-  // This will trigger when ExplorePage re-mounts/re-renders after navigating back from /battle
-  // and the Zustand store reflects the outcome of the battle.
   useEffect(() => {
-    if (gameOver) { // Check if a battle was concluded
+    console.log("[ExplorePage] Outcome Effect Triggered. gameOver:", gameOver, "battleOutcome:", JSON.stringify(battleOutcome));
+    if (gameOver) {
       if (gameOver === "player_win" && battleOutcome) {
+        console.log("[ExplorePage] Player win outcome detected:", JSON.stringify(battleOutcome));
         let outcomeMessages: React.ReactNode[] = [];
         outcomeMessages.push(
           <div key="rewards-header" className="flex items-center gap-2 mb-2">
@@ -80,32 +78,37 @@ export default function ExplorePage() {
             Total RP Gained: <strong className="text-blue-500">{battleOutcome.totalRpAwarded}</strong>
           </p>
         );
-        battleOutcome.individualResults.forEach((res, index) => {
-          if (res.didLevelUp) {
-            outcomeMessages.push(
-              <p key={`levelup-${res.id}-${index}`} className="text-sm mt-1 flex items-center gap-1">
-                <Star className="h-4 w-4 text-yellow-400" />
-                <strong>{res.name}</strong> grew to Level <strong>{res.newLevel}!</strong> (XP: +{res.xpGained}, RP: +{res.rpGained})
-              </p>
-            );
-          } else {
-             outcomeMessages.push(
-              <p key={`nogrowth-${res.id}-${index}`} className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                 <Zap className="h-3 w-3 text-gray-400" />
-                {res.name} gained {res.xpGained} XP, {res.rpGained} RP.
-              </p>
-            );
-          }
-        });
+        if (battleOutcome.individualResults && battleOutcome.individualResults.length > 0) {
+          battleOutcome.individualResults.forEach((res, index) => {
+            if (res.didLevelUp) {
+              outcomeMessages.push(
+                <p key={`levelup-${res.id}-${index}`} className="text-sm mt-1 flex items-center gap-1">
+                  <Star className="h-4 w-4 text-yellow-400" />
+                  <strong>{res.name}</strong> grew from Lvl {res.oldLevel} to <strong>Lvl {res.newLevel}!</strong> (XP: +{res.xpGained}, RP: +{res.rpGained})
+                </p>
+              );
+            } else {
+               outcomeMessages.push(
+                <p key={`nogrowth-${res.id}-${index}`} className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                   <Zap className="h-3 w-3 text-gray-400" />
+                  {res.name} (Lvl {res.oldLevel}) gained {res.xpGained} XP, {res.rpGained} RP.
+                </p>
+              );
+            }
+          });
+        } else {
+            outcomeMessages.push(<p key="no-indiv-results" className="text-sm text-muted-foreground">No individual Orbling results to display.</p>);
+        }
         setPostBattleMessage(<div className="space-y-1">{outcomeMessages}</div>);
-        // Toast is now handled by BattleOutcomeService, so not repeated here unless desired.
       } else if (gameOver === "enemy_win") {
+        console.log("[ExplorePage] Enemy win outcome detected.");
         setPostBattleMessage("Defeat! Your party has been wiped out. Rest your Orblings before trying again.");
+      } else if (gameOver === "player_win" && !battleOutcome) {
+        console.warn("[ExplorePage] Player win, but battleOutcome is missing or empty!");
+        setPostBattleMessage("Victory! Rewards seem to be missing. Please check console.");
       }
-      // Reset gameOver in store after processing? Or BattlePage handles this?
-      // For now, ExplorePage just reads. BattlePage could reset the zustand state on unmount or when "Return to Nexus" is clicked.
     }
-  }, [gameOver, battleOutcome, toast]); // Dependencies for displaying outcome
+  }, [gameOver, battleOutcome, toast]);
 
   const currentAreaName = currentAreaWins < 10 ? "The Glade - Initial Outskirts" : "The Glade - Deeper Wilds";
   const progressText = currentAreaWins < 10
@@ -180,5 +183,3 @@ export default function ExplorePage() {
     </div>
   );
 }
-
-    
