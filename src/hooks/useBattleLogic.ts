@@ -69,8 +69,8 @@ export function useBattleLogic() {
   const [currentActorForDisplay, setCurrentActorForDisplay] = useState<Orbling | null>(null);
   const [isAutoBattleEnabled, setIsAutoBattleEnabled] = useState(false);
 
-  const isProcessingTurnRef = useRef(false); // General turn processing lock
-  const isAutoProcessingRef = useRef(false); // Specific lock for auto-battle action sequence
+  const isProcessingTurnRef = useRef(false);
+  const isAutoProcessingRef = useRef(false);
   const initialBattleSetupDoneRef = useRef(false);
   const initialPlayerPartyIdsRef = useRef<number[]>([]);
 
@@ -106,7 +106,6 @@ export function useBattleLogic() {
     return foundOrblingInState ? { ...foundOrblingInState } : { ...orblingFromQueue };
   }, [playerParty, enemyParty]);
 
-
   const checkGameOver = useCallback(() => {
     if (!initialBattleSetupDoneRef.current || (playerParty.length === 0 && enemyParty.length === 0 && turnQueue.length === 0)) {
         return false;
@@ -141,54 +140,6 @@ export function useBattleLogic() {
     return newGameOverState !== null && newGameOverState === gameOver ;
   }, [playerParty, enemyParty, addLogMessage, gameOver, turnQueue.length, isGameLoaded]);
 
-
-  useEffect(() => {
-    if (gameOver && initialBattleSetupDoneRef.current && !battleOutcome) {
-      if (gameOver === "player_win") {
-        const participatingPlayerOrblings = playerParty.filter(p => initialPlayerPartyIdsRef.current.includes(p.id) && p.currentHp > 0);
-        if (participatingPlayerOrblings.length > 0) {
-          const xpShare = Math.floor(XP_REWARD_PER_BATTLE / participatingPlayerOrblings.length);
-          const rpShare = Math.floor(RP_REWARD_PER_BATTLE / participatingPlayerOrblings.length);
-
-          const rewardsToAward = participatingPlayerOrblings.map(o => ({
-            orblingId: o.id,
-            xpGained: xpShare,
-            rpGained: rpShare,
-          }));
-
-          const results = awardBattleRewards(rewardsToAward);
-          setBattleOutcome({
-            totalXpAwarded: XP_REWARD_PER_BATTLE,
-            totalRpAwarded: RP_REWARD_PER_BATTLE,
-            individualResults: results,
-          });
-        } else {
-           addLogMessage("Victory, but no player Orblings survived to receive rewards.");
-           setBattleOutcome({ totalXpAwarded: 0, totalRpAwarded: 0, individualResults: [] });
-        }
-      } else {
-         setBattleOutcome(null);
-      }
-      const allPlayerOrblingsAtBattleStart = contextPlayerOrblings.filter(co => initialPlayerPartyIdsRef.current.includes(co.id));
-      allPlayerOrblingsAtBattleStart.forEach(co => {
-        const battleVersion = playerParty.find(p => p.id === co.id);
-        if (battleVersion) {
-          updatePlayerOrblingBattleStats(battleVersion.id, battleVersion.currentHp, battleVersion.currentMp);
-        } else {
-          // If not found in playerParty (e.g. if they were never added or somehow removed but existed at start)
-          // We should ideally use their context stats if they didn't participate or their last known battle state.
-          // For simplicity, if they were meant to be in battle (in initialPlayerPartyIdsRef) but aren't in playerParty now,
-          // this might indicate an issue or they were pre-defeated and filtered out.
-          // The current logic for building playerParty should prevent pre-defeated from being added.
-          // So, this path is less likely for HP/MP updates post-battle *if* they were healthy to start.
-          // If they were in initialPlayerPartyIdsRef but NOT in playerParty, use their pre-battle stats.
-          // This case needs careful thought if it becomes common. Assume they were not in battle if not in playerParty.
-        }
-      });
-    }
-  }, [gameOver, playerParty, awardBattleRewards, updatePlayerOrblingBattleStats, battleOutcome, contextPlayerOrblings, addLogMessage]);
-
-
   const updateOrblingHPInParty = useCallback((targetId: number, damage: number, isTargetInPlayerParty: boolean) => {
     const partyUpdater = isTargetInPlayerParty ? setPlayerParty : setEnemyParty;
     partyUpdater(prevParty => prevParty.map(o => {
@@ -203,6 +154,7 @@ export function useBattleLogic() {
     }));
   }, [addLogMessage]);
 
+  // Moved handleNextTurn, handlePlayerAttack, handleEnemyTurn before the main useEffect
   const handleNextTurn = useCallback(() => {
     if (isProcessingTurnRef.current) return; 
     isProcessingTurnRef.current = true; 
@@ -278,7 +230,6 @@ export function useBattleLogic() {
     isProcessingTurnRef.current = false;
   }, [turnQueue, currentTurnIndex, roundCount, checkGameOver, getOrblingWithLatestStats, addLogMessage, playerParty, enemyParty, gameOver]);
 
-
   const handlePlayerAttack = useCallback((attacker: Orbling, target: Orbling) => {
     if (gameOver) {
         if(isProcessingTurnRef.current) isProcessingTurnRef.current = false;
@@ -289,7 +240,7 @@ export function useBattleLogic() {
     if (!currentAttackerStats || currentAttackerStats.currentHp <= 0) {
       addLogMessage(`${attacker.name} is defeated and cannot attack.`);
       setIsTargeting(false); setSelectedTarget(null); setShowActionButtons(false); setActivePlayerOrbling(null);
-      isProcessingTurnRef.current = false; isAutoProcessingRef.current = false; // Release locks
+      isProcessingTurnRef.current = false; isAutoProcessingRef.current = false;
       if (!checkGameOver()) handleNextTurn();
       return;
     }
@@ -317,7 +268,6 @@ export function useBattleLogic() {
         isAutoProcessingRef.current = false;
     }
   }, [gameOver, addLogMessage, updateOrblingHPInParty, handleNextTurn, checkGameOver, getOrblingWithLatestStats]);
-
 
   const handleEnemyTurn = useCallback((enemy: Orbling) => {
     if (gameOver || isProcessingTurnRef.current || isAutoProcessingRef.current) {
@@ -361,7 +311,6 @@ export function useBattleLogic() {
          isProcessingTurnRef.current = false;
     }
   }, [gameOver, playerParty, addLogMessage, updateOrblingHPInParty, handleNextTurn, checkGameOver, getOrblingWithLatestStats]);
-
 
   const initializeBattle = useCallback(() => {
     initialBattleSetupDoneRef.current = false;
@@ -439,7 +388,7 @@ export function useBattleLogic() {
 
     for (let i = 0; i < allOrblingsForFirstTurn.length; i++) {
         const potentialActor = allOrblingsForFirstTurn[i];
-        if (potentialActor && potentialActor.currentHp > 0) { // Ensure actor exists and is alive
+        if (potentialActor && potentialActor.currentHp > 0) {
             firstActor = potentialActor;
             firstActorIndex = i;
             break;
@@ -457,7 +406,45 @@ export function useBattleLogic() {
     
     initialBattleSetupDoneRef.current = true;
     return true;
-  }, [contextPlayerOrblings, mapContextOrblingToBattleOrbling, addLogMessage, toast, isGameLoaded, checkGameOver, gameOver]); // Added gameOver to deps
+  }, [contextPlayerOrblings, mapContextOrblingToBattleOrbling, addLogMessage, toast, isGameLoaded, checkGameOver, gameOver]);
+
+
+  useEffect(() => {
+    if (gameOver && initialBattleSetupDoneRef.current && !battleOutcome) {
+      if (gameOver === "player_win") {
+        const participatingPlayerOrblings = playerParty.filter(p => initialPlayerPartyIdsRef.current.includes(p.id) && p.currentHp > 0);
+        if (participatingPlayerOrblings.length > 0) {
+          const xpShare = Math.floor(XP_REWARD_PER_BATTLE / participatingPlayerOrblings.length);
+          const rpShare = Math.floor(RP_REWARD_PER_BATTLE / participatingPlayerOrblings.length);
+
+          const rewardsToAward = participatingPlayerOrblings.map(o => ({
+            orblingId: o.id,
+            xpGained: xpShare,
+            rpGained: rpShare,
+          }));
+
+          const results = awardBattleRewards(rewardsToAward);
+          setBattleOutcome({
+            totalXpAwarded: XP_REWARD_PER_BATTLE,
+            totalRpAwarded: RP_REWARD_PER_BATTLE,
+            individualResults: results,
+          });
+        } else {
+           addLogMessage("Victory, but no player Orblings survived to receive rewards.");
+           setBattleOutcome({ totalXpAwarded: 0, totalRpAwarded: 0, individualResults: [] });
+        }
+      } else {
+         setBattleOutcome(null);
+      }
+      const allPlayerOrblingsAtBattleStart = contextPlayerOrblings.filter(co => initialPlayerPartyIdsRef.current.includes(co.id));
+      allPlayerOrblingsAtBattleStart.forEach(co => {
+        const battleVersion = playerParty.find(p => p.id === co.id);
+        if (battleVersion) {
+          updatePlayerOrblingBattleStats(battleVersion.id, battleVersion.currentHp, battleVersion.currentMp);
+        }
+      });
+    }
+  }, [gameOver, playerParty, awardBattleRewards, updatePlayerOrblingBattleStats, battleOutcome, contextPlayerOrblings, addLogMessage]);
 
 
   useEffect(() => {
@@ -603,7 +590,7 @@ export function useBattleLogic() {
           return { ...battleOrbling, name: contextOrbling.name };
         }
         return battleOrbling;
-      }).filter(p => battlePlayerOrblingIds.includes(p.id)); // Ensure we only keep orblings that were in the battle
+      }).filter(p => battlePlayerOrblingIds.includes(p.id));
 
       if (nameChangedInBattle) {
         setPlayerParty(updatedPlayerParty);
@@ -631,14 +618,14 @@ export function useBattleLogic() {
         }
       }
     }
-  }, [contextPlayerOrblings, isGameLoaded, playerParty]);
+  }, [contextPlayerOrblings, isGameLoaded, playerParty, currentActorForDisplay, activePlayerOrbling]);
 
 
   const liveTurnQueueForDisplay = useMemo(() => {
       return turnQueue.map(qOrb => {
           const liveStatsOrb = getOrblingWithLatestStats(qOrb);
-          return liveStatsOrb ? {...liveStatsOrb} : qOrb; // Return a copy to ensure re-render if stats changed
-      }).filter(Boolean) as Orbling[]; // filter(Boolean) removes any undefined entries if getOrblingWithLatestStats returned undefined
+          return liveStatsOrb ? {...liveStatsOrb} : qOrb;
+      }).filter(Boolean) as Orbling[];
   }, [turnQueue, getOrblingWithLatestStats]);
 
   const toggleAutoBattle = useCallback(() => {
