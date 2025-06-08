@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useDebug } from "@/contexts/DebugContext";
 import { useGameData } from "@/contexts/GameDataContext"; 
-import { downloadBaseOrblingAsPng } from "@/lib/utils"; // Import the download function
+import { downloadBaseOrblingAsPng } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,8 +46,14 @@ export function Navbar() {
   const debugToggleIdMobile = "debug-toggle-mobile";
   const debugLabel = isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)";
 
-  const handleDownloadImage = () => {
-    downloadBaseOrblingAsPng('base_orbling_L5.png', 256, 256); // Example size
+  const handleDownloadImage = async () => {
+    try {
+      await downloadBaseOrblingAsPng('base_orbling.png', 256, 256);
+    } catch (error) {
+      console.error("Download image failed in navbar:", error);
+      // User might see an alert from downloadBaseOrblingAsPng already
+      // Optionally, show a toast here for a more integrated UX
+    }
   };
 
   const renderDebugToggle = (id: string) => (
