@@ -16,9 +16,11 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Terminal, Award, Star, Zap, ChevronsUp } from "lucide-react";
 import { OrblingBattleCard } from "@/components/battle/OrblingBattleCard";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 export default function ExplorePage() {
-  const { gameData, isGameLoaded } = useGameData(); // Removed saveGame as it's handled by context now
+  const { gameData, isGameLoaded } = useGameData();
   const { toast } = useToast();
   const {
     playerParty: battlePlayerParty,
@@ -29,7 +31,7 @@ export default function ExplorePage() {
     selectedTarget,
     isTargeting,
     gameOver,
-    battleOutcome, // Get battleOutcome from useBattleLogic
+    battleOutcome,
     showActionButtons,
     roundCount,
     initializeBattle,
@@ -37,6 +39,9 @@ export default function ExplorePage() {
     onTargetSelect,
     currentActorForDisplay,
     updateOrblingName,
+    isAutoBattleEnabled,
+    toggleAutoBattle,
+    isProcessingTurn,
   } = useBattleLogic();
 
   const [isActivelyExploring, setIsActivelyExploring] = useState(false);
@@ -65,7 +70,7 @@ export default function ExplorePage() {
       return;
     }
 
-    setPostBattleMessage(null); // Clear previous battle messages
+    setPostBattleMessage(null);
     const battleInitializedSuccessfully = initializeBattle();
     if (battleInitializedSuccessfully) {
       setIsActivelyExploring(true);
@@ -77,7 +82,7 @@ export default function ExplorePage() {
 
   useEffect(() => {
     if (gameOver) {
-      setIsActivelyExploring(false); // Show nexus screen after battle conclusion
+      setIsActivelyExploring(false);
       if (gameOver === "player_win" && battleOutcome) {
         let outcomeMessages = [];
         outcomeMessages.push(
@@ -116,7 +121,6 @@ export default function ExplorePage() {
         setPostBattleMessage("Defeat! Your party has been wiped out. Rest your Orblings before trying again.");
         toast({ title: "Defeat!", description: "Your party was overcome. Rest and try again.", variant: "destructive" });
       }
-      // Game save is handled by GameDataContext after awardBattleRewards or by useBattleLogic after HP/MP updates
     }
   }, [gameOver, battleOutcome, toast]);
 
@@ -188,7 +192,6 @@ export default function ExplorePage() {
     );
   }
 
-  // --- Active Battle UI ---
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
@@ -283,36 +286,61 @@ export default function ExplorePage() {
       <div className="grid md:grid-cols-2 gap-8">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">
-              {activePlayerOrbling && !gameOver && !isTargeting ? `Your Turn: ${activePlayerOrbling.name}` :
-                isTargeting && !gameOver && activePlayerOrbling ? `Targeting for ${activePlayerOrbling.name}...` :
-                  gameOver ? "Battle Over" :
-                    currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? `Enemy Turn: ${currentActorForDisplay.name}` :
-                      "Awaiting Action"}
-            </CardTitle>
+            <div className="flex justify-between items-center">
+              <CardTitle className="font-headline">
+                {activePlayerOrbling && !gameOver && !isTargeting ? `Your Turn: ${activePlayerOrbling.name}` :
+                  isTargeting && !gameOver && activePlayerOrbling ? `Targeting for ${activePlayerOrbling.name}...` :
+                    gameOver ? "Battle Over" :
+                      currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? `Enemy Turn: ${currentActorForDisplay.name}` :
+                        "Awaiting Action"}
+              </CardTitle>
+              {showActionButtons && activePlayerOrbling && !gameOver && !isAutoBattleEnabled && (
+                <div className="flex items-center space-x-2 ml-auto">
+                  <Switch
+                    id="auto-battle-switch-active"
+                    checked={isAutoBattleEnabled}
+                    onCheckedChange={toggleAutoBattle}
+                    disabled={isTargeting || isProcessingTurn || (activePlayerOrbling && activePlayerOrbling.currentHp <=0)}
+                  />
+                  <Label htmlFor="auto-battle-switch-active" className="text-sm">Auto</Label>
+                </div>
+              )}
+               {isAutoBattleEnabled && activePlayerOrbling && !gameOver && (
+                 <div className="flex items-center space-x-2 ml-auto">
+                   <Switch
+                    id="auto-battle-switch-enabled"
+                    checked={isAutoBattleEnabled}
+                    onCheckedChange={toggleAutoBattle}
+                    disabled={isProcessingTurn}
+                  />
+                  <Label htmlFor="auto-battle-switch-enabled" className="text-sm text-primary">Auto ON</Label>
+                 </div>
+               )}
+            </div>
             <CardDescription>
-              {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." :
-                isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
-                  gameOver ? (gameOver === "player_win" ? "Battle Won! View results at the Nexus." : "You were defeated. Better luck next time!") :
-                    currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
-                      turnQueue.length === 0 ? "Loading actions..." : "Select an action."}
+              {showActionButtons && activePlayerOrbling && !gameOver && !isAutoBattleEnabled ? "Select an action for your Orbling." :
+               isAutoBattleEnabled && activePlayerOrbling && !gameOver ? `${activePlayerOrbling.name} is auto-battling...` :
+               isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
+               gameOver ? (gameOver === "player_win" ? "Battle Won! View results at the Nexus." : "You were defeated. Better luck next time!") :
+               currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
+               turnQueue.length === 0 ? "Loading actions..." : "Select an action."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <Button
               className="w-full"
               onClick={onAttackClick}
-              disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}
+              disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting || isAutoBattleEnabled || isProcessingTurn}
             >
               <Icons.Warrior className="mr-2" />Attack
             </Button>
-            <Button variant="outline" className="w-full" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}>
+            <Button variant="outline" className="w-full" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting || isAutoBattleEnabled || isProcessingTurn}>
               <Icons.Mage className="mr-2" />Use Skill (Not Implemented)
             </Button>
-            <Button variant="outline" className="w-full" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}>
+            <Button variant="outline" className="w-full" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting || isAutoBattleEnabled || isProcessingTurn}>
               <Icons.Knight className="mr-2" />Defend (Not Implemented)
             </Button>
-            <Button variant="ghost" className="w-full text-muted-foreground" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting}>Pass Turn / Use Item (Not Implemented)</Button>
+            <Button variant="ghost" className="w-full text-muted-foreground" disabled={!showActionButtons || !activePlayerOrbling || gameOver || isTargeting || isAutoBattleEnabled || isProcessingTurn}>Pass Turn / Use Item (Not Implemented)</Button>
           </CardContent>
         </Card>
 
