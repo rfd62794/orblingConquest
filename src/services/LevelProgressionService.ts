@@ -1,61 +1,56 @@
 
-import { Orbling } from '../types/Orbling'; // Assuming Orbling type is here
-import { OrblingDataRepository } from './OrblingDataRepository'; // Assuming the repository is here
-import { OrblingStatEngine } from './OrblingStatEngine'; // Assuming the stat engine is here
+// src/services/LevelProgressionService.ts
+import { OrblingDataService } from './OrblingDataService';
+import type { PlayerOrbling, PlayerOrblingStats, LevelUpResult } from '@/contexts/GameDataContext'; // Using types from context for consistency
 
-export class LevelProgressionService {
-  private orblingRepo: OrblingDataRepository;
-  private statEngine: OrblingStatEngine;
+const XP_TO_LEVEL_UP = 100; // Centralize this constant
 
-  constructor(orblingRepo: OrblingDataRepository, statEngine: OrblingStatEngine) {
-    this.orblingRepo = orblingRepo;
-    this.statEngine = statEngine;
-  }
-
-  addExperience(orblingId: string, experience: number): Orbling | null {
-    const orbling = this.orblingRepo.getOrbling(orblingId);
+export const LevelProgressionService = {
+  addXPAndRP(orblingId: number, xpGained: number, rpGained: number): LevelUpResult | null {
+    const orbling = OrblingDataService.getOrbling(orblingId);
     if (!orbling) {
-      console.warn(`Orbling with ID ${orblingId} not found.`);
+      console.warn(`Orbling with ID ${orblingId} not found for XP/RP gain.`);
       return null;
     }
 
-    orbling.currentExp += experience;
-    let leveledUp = false;
+    const oldLevel = orbling.level;
+    orbling.xp += xpGained;
+    orbling.rp += rpGained;
 
-    // Basic level up logic (replace with your game's actual level-up curve)
-    while (orbling.currentExp >= this.getExpToNextLevel(orbling.level) && orbling.level < 100) { // Assume max level 100
-      orbling.currentExp -= this.getExpToNextLevel(orbling.level);
-      orbling.level++;
-      leveledUp = true;
-      console.log(`${orbling.name} leveled up to ${orbling.level}!`);
-      // Trigger stat calculation and application on level up
-      this.applyLevelUpStats(orbling);
+    let didLevelUp = false;
+    let levelsGained = 0;
+
+    while (orbling.xp >= XP_TO_LEVEL_UP && orbling.level < 100) { // Max level 100
+      orbling.xp -= XP_TO_LEVEL_UP;
+      levelsGained++;
+      didLevelUp = true;
     }
+    
+    let finalStats = orbling.stats; // Default to current stats
 
-    this.orblingRepo.updateOrbling(orbling);
-    return orbling;
-  }
-
-  // Placeholder for actual EXP curve calculation
-  private getExpToNextLevel(currentLevel: number): number {
-    // Implement your game's EXP progression formula here
-    return currentLevel * 100 + 500; // Example: Simple linear progression
-  }
-
-  private applyLevelUpStats(orbling: Orbling): void {
-    // Calculate new stats based on level, role, potential, etc.
-    // This part heavily depends on your game's stat system
-    // For now, we'll just recalculate based on the new level
-    const updatedStats = this.statEngine.calculateOrblingStats(orbling, orbling.equippedRoleCore); // Assuming RoleCore is on Orbling type
-
-    // Apply the updated stats to the orbling object
-    orbling.currentHp = updatedStats.maxHp; // Restore HP on level up (common practice)
-    orbling.maxHp = updatedStats.maxHp;
-    orbling.attack = updatedStats.attack;
-    orbling.defense = updatedStats.defense;
-    orbling.speed = updatedStats.speed;
-    // ... apply other relevant stats
-  }
-
-  // You might add other methods like handling skill point allocation on level up, etc.
-}
+    if (didLevelUp) {
+      const updatedOrblingAfterLevelUp = OrblingDataService.applyLevelUp(orbling.id, levelsGained);
+      if (updatedOrblingAfterLevelUp) {
+        finalStats = updatedOrblingAfterLevelUp.stats;
+        // OrblingDataService.applyLevelUp already updates the store and handles stat recalculation
+      } else {
+        // Should not happen if orbling was found initially
+        console.error(`Error applying level up for orbling ID: ${orblingId}`);
+        OrblingDataService.updateOrbling(orbling); // Save XP/RP gains even if level up application failed
+      }
+    } else {
+      OrblingDataService.updateOrbling(orbling); // Save XP/RP gains if no level up
+    }
+    
+    return {
+      id: orbling.id,
+      name: orbling.name,
+      oldLevel,
+      newLevel: orbling.level,
+      didLevelUp,
+      newStats: finalStats, // This should be the stats AFTER level up and Role Core mods
+      xpGained,
+      rpGained,
+    };
+  },
+};
