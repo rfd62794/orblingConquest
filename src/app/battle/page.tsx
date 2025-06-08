@@ -152,31 +152,37 @@ export default function BattlePage() {
       return;
     }
 
-    let nextIndex = currentTurnIndex;
+    let nextIndex = currentTurnIndex; 
     let nextOrblingFound = false;
     for (let i = 0; i < turnQueue.length; i++) {
-      nextIndex = (currentTurnIndex + 1 + i) % turnQueue.length;
-      if (turnQueue[nextIndex].currentHp > 0) {
+      const potentialNextIndex = (currentTurnIndex + 1 + i) % turnQueue.length;
+      if (turnQueue[potentialNextIndex].currentHp > 0) {
+        nextIndex = potentialNextIndex;
         nextOrblingFound = true;
         break;
       }
     }
     
+    if (!nextOrblingFound && turnQueue[currentTurnIndex]?.currentHp > 0) {
+      nextIndex = currentTurnIndex;
+      nextOrblingFound = true;
+    }
+
+
     if (nextOrblingFound) {
-      if (nextIndex < currentTurnIndex && currentTurnIndex !== 0) { 
+      // Refined round counting logic
+      if (nextIndex < currentTurnIndex) { // General wrap-around to an earlier (faster) orbling
         setRoundCount(prev => prev + 1);
-      } else if (nextIndex === 0 && currentTurnIndex === turnQueue.length -1) {
+      } else if (turnQueue.length > 0 && currentTurnIndex === turnQueue.length - 1 && nextIndex === 0) {
+        // Specific wrap from the very last orbling to the very first.
+        // This is mostly for clarity and handles the N=1 case correctly if the first condition doesn't.
         setRoundCount(prev => prev + 1);
-      } else if (turnQueue.filter(o => o.currentHp > 0).length === turnQueue.length && nextIndex < currentTurnIndex ) {
-         setRoundCount(prev => prev + 1);
       }
       setCurrentTurnIndex(nextIndex);
     } else {
-      // This case should ideally be covered by the gameOver checks above
-      // If no living orblings found for next turn, it implies game should be over.
-      // But if somehow reached, determine winner based on remaining parties.
       const stillLivingPlayers = turnQueue.filter(o => o.isPlayer && o.currentHp > 0).length > 0;
       setGameOver(stillLivingPlayers ? "player_win" : "enemy_win");
+      addLogMessage("Battle ended: No more participants can act.");
     }
 
   }, [currentTurnIndex, turnQueue, playerParty, enemyParty, addLogMessage]);
@@ -212,7 +218,6 @@ export default function BattlePage() {
 
     const livingPlayerOrblings = playerParty.filter(o => o.currentHp > 0);
     if (livingPlayerOrblings.length === 0) {
-      // This check might be redundant if handleNextTurn covers it, but good for safety.
       handleNextTurn(); 
       return;
     }
@@ -233,9 +238,7 @@ export default function BattlePage() {
     if (gameOver || turnQueue.length === 0) return;
 
     const currentOrbling = turnQueue[currentTurnIndex];
-    // If currentOrbling is undefined (e.g., turnQueue is empty after filtering), bail
     if (!currentOrbling) {
-        // This might indicate an issue if gameOver isn't set but no current orbling can be found
         console.error("Current Orbling is undefined in turn effect, but not game over.");
         return;
     }
@@ -279,7 +282,7 @@ export default function BattlePage() {
   const currentActorName = currentActor?.name || "Someone";
 
 
-  if (turnQueue.length === 0 && !gameOver) { // Added !gameOver to prevent flashing "Loading battle..." after game ends
+  if (turnQueue.length === 0 && !gameOver) { 
     return <div className="container mx-auto p-8 text-center">Loading battle...</div>;
   }
 
