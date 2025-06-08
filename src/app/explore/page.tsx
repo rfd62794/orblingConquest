@@ -14,13 +14,14 @@ import { ConditionalImage } from "@/components/ui/conditional-image";
 import { useGameData } from "@/contexts/GameDataContext";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Terminal, Award, Star, Zap, ChevronsUp } from "lucide-react";
+import { Terminal, Award, Star, Zap, ChevronsUp, MapPin } from "lucide-react";
 import { OrblingBattleCard } from "@/components/battle/OrblingBattleCard";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 
 export default function ExplorePage() {
   const { gameData, isGameLoaded } = useGameData();
+  const { currentAreaWins } = gameData;
   const { toast } = useToast();
   const {
     playerParty: battlePlayerParty,
@@ -71,10 +72,12 @@ export default function ExplorePage() {
     }
 
     setPostBattleMessage(null);
+    // initializeBattle in useBattleLogic already uses currentAreaWins to determine enemy types
     const battleInitializedSuccessfully = initializeBattle();
     if (battleInitializedSuccessfully) {
       setIsActivelyExploring(true);
     } else {
+      // This case might be redundant if initializeBattle always returns true or handles its own errors.
       toast({ title: "Exploration Failed", description: "Could not start exploration. Ensure party is healthy and selected.", variant: "destructive" });
       setIsActivelyExploring(false);
     }
@@ -125,6 +128,12 @@ export default function ExplorePage() {
   }, [gameOver, battleOutcome, toast]);
 
   const currentActorName = currentActorForDisplay?.name || "Someone";
+  
+  const currentAreaName = currentAreaWins < 10 ? "The Glade - Initial Outskirts" : "The Glade - Deeper Wilds";
+  const progressText = currentAreaWins < 10 
+    ? `Progress: ${currentAreaWins} / 10 wins to unlock Deeper Wilds.`
+    : "Deeper Wilds unlocked! Facing tougher challenges.";
+
 
   if (!isGameLoaded && !isActivelyExploring) {
     return <div className="container mx-auto p-8 text-center">Loading exploration data...</div>;
@@ -135,12 +144,16 @@ export default function ExplorePage() {
       <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
         <PageHeader
           title="Venture into the Wilds"
-          description="Prepare your Orblings and explore dangerous territories. Who knows what you'll encounter?"
+          description={`Prepare your Orblings and explore. Your current challenge lies in: ${currentAreaName}.`}
         />
         <Card className="mb-8 text-center">
           <CardHeader>
-            <CardTitle className="font-headline">Expedition Nexus</CardTitle>
+            <CardTitle className="font-headline flex items-center justify-center gap-2">
+                <MapPin className="h-6 w-6 text-primary"/> Expedition Nexus
+            </CardTitle>
             <CardDescription>
+              {currentAreaName} | {progressText}
+              <br/>
               {isTeamWiped
                 ? "Your active party is defeated. Visit the Orbling Sanctuary to rest them."
                 : "Ready to explore?"}
@@ -183,7 +196,7 @@ export default function ExplorePage() {
             <li>Assemble an active party of up to 3 Orblings in the Sanctuary.</li>
             <li>Ensure your Orblings are rested (HP & MP full) before venturing out.</li>
             <li>Defeated Orblings in battle will retain their low HP until rested.</li>
-            <li>Victorious battles grant XP and RP to your participating Orblings.</li>
+            <li>Victorious battles grant XP and RP to your participating Orblings. Win 10 battles in the current difficulty to face tougher challenges.</li>
             <li>Orblings level up by gaining XP, increasing their stats based on their Role.</li>
             <li>Collect materials by defeating enemy Orblings to craft powerful Role Cores.</li>
           </ul>
@@ -220,7 +233,7 @@ export default function ExplorePage() {
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
         title="Combat Encounter!"
-        description="Face-to-face, 3v3 turn-based combat. Turn order is determined by Speed (SPD). Master the Role Trinity: Tank, Striker, Support."
+        description={`Location: ${currentAreaName}. Face-to-face, 3v3 turn-based combat. Turn order is determined by Speed (SPD).`}
       />
 
       <Card className="mb-8">
@@ -373,6 +386,6 @@ export default function ExplorePage() {
     </div>
   );
 }
-
+    
 
     
