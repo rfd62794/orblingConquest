@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   // allowedDevOrigins should be a top-level key
   allowedDevOrigins: [
     // This is the origin mentioned in your server logs
-    'https://6000-firebase-studio-1749356611313.cluster-hf4yr35cmnbd4vhbxvfvc6cp5q.cloudworkstations.dev',
+    'https://9000-firebase-studio-1749356611313.cluster-hf4yr35cmnbd4vhbxvfvc6cp5q.cloudworkstations.dev',
   ],
   experimental: {
     // Remove allowedDevOrigins from here if it was previously,
