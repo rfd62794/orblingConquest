@@ -95,11 +95,15 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
     *   **Behavior:** A high-MATK glass cannon. Uses a basic AoE spell.
     *   **Drops:** Charged Crystal Shard (for Mage Core crafting).
 
-## 4. World & Lore (MVP Focus)
+## 4. World, Lore & Exploration (MVP Focus)
 *   **The Crash & The Lab:** The player's spacecraft experiences a catastrophic failure, crash-landing on an uncharted alien planet. The central, most durable section of the ship becomes wedged into the sole entrance of a natural, amphitheater-like sanctuary. This wreckage, while a barrier, also becomes a forced passage. The player repurposes a functional area within the ship's remains (e.g., its fabrication bay) into the "Synthesis Lab," their initial base of operations.
 *   **Genus Orbus & Orblings:** The scientific classification for all orb-like beings is "Genus Orbus." The specific adaptable species the player raises is the "Orbling."
 *   **The Rumor:** NPCs (potentially the ship's computer or recovered data logs) might mention anomalies suggesting other Orbus species (e.g., "Magma," "Primal") in distant regions, setting up future content.
+*   **First Exploration Area: The Glade:** The initial explorable zone accessible from the Synthesis Lab is "The Glade." This area is a relatively sheltered part of the larger sanctuary.
+    *   **Progression:** The player will progress through The Glade by clearing a series of approximately 10 "waves" or distinct battle encounters.
+    *   **Enemy Challenge:** Enemy compositions in The Glade will become progressively more challenging, utilizing combinations of the Basic, Warrior, Knight, Archer, and Mage Orbling enemy types.
 *   **Further Details:** For a comprehensive understanding of the game's backstory, world, and the events of the crash, refer to the main **`docs/design/lore_design_doc.md`** and the detailed **`docs/design/crash_and_sanctuary_lore.md`**.
+
 
 ## 5. MVP Feature Scope
 **Features to INCLUDE:**
@@ -110,6 +114,7 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   **Breeding:** Basic system with stat averaging and the defined RP/Compatibility inheritance.
 *   **Crafting & Economy:** Simple gold and material system tied to enemy drops.
 *   **Enemies:** A small variety of 5-8 enemy types mirroring player roles.
+*   **First Area ("The Glade"):** Basic implementation with ~10 waves of increasing difficulty.
 
 **Features to EXCLUDE from MVP:**
 *   The "Orbus/Ascension" System
@@ -117,3 +122,57 @@ Enemy Orblings mirror the roles available to the player, allowing for asset re-u
 *   Grid-Based Movement
 *   Complex Crafting/Base Building
 *   Dispatch Missions
+*   Advanced Enemy AI (beyond basic role-specific attacks)
+*   Multiple explorable areas beyond "The Glade"
+
+## 6. MVP Milestones & Future Scope
+
+### 6.1 MVP Milestones
+1.  **M1: Core Combat Loop Finalized:**
+    *   Reliable turn-based combat actions (Attack implemented, basic skill framework).
+    *   Accurate HP/MP tracking and application of damage/healing.
+    *   Clear victory/defeat conditions and outcomes.
+    *   Battle log reflects events accurately.
+2.  **M2: Orbling Progression Fundamentals:**
+    *   XP/RP gain mechanics functional.
+    *   Orblings level up based on XP, stats increase according to their Role.
+    *   Role Core stat modifications correctly applied to Orbling stats.
+    *   Skill tree viewing functional, showing RP-based unlocks.
+3.  **M3: Complete Crafting & Material Loop:**
+    *   Enemies drop specified materials upon defeat.
+    *   Player can craft all 5 MVP Role Cores using gathered materials.
+    *   UI for equipping Role Cores onto Orblings (modifying their role and stats).
+4.  **M4: "The Glade" - First Exploration Zone:**
+    *   Implement progression through ~10 waves of encounters in "The Glade."
+    *   Enemy compositions for each wave designed for increasing challenge.
+    *   Player can successfully complete or be defeated within The Glade.
+5.  **M5: Basic Breeding System:**
+    *   UI for selecting two parent Orblings.
+    *   Child Orbling generated with averaged base stats and growth potentials.
+    *   Child Orbling inherits RP as per GDD (25% of sum of highest parent RP in any core).
+    *   Compatibility bonus applied if parents meet criteria.
+6.  **M6: UI/UX Polish & Stability:**
+    *   Functional and intuitive UI for all core systems.
+    *   Robust save/load functionality.
+    *   Error handling and bug fixing across the application.
+    *   Initial pass on game balance (XP/RP rates, enemy stats, core power).
+
+### 6.2 Key Features Excluded from MVP (Reiteration)
+*   The "Orbus/Ascension" System
+*   Elemental affinities and weaknesses/resistances
+*   Grid-based tactical movement in combat
+*   Advanced crafting, base building, or resource management beyond Role Cores
+*   Dispatch missions or asynchronous gameplay elements
+*   Complex enemy AI or varied skill usage by enemies
+*   Multiple distinct explorable areas or biomes beyond "The Glade"
+
+### 6.3 Potential Post-MVP Features
+*   Expanded Orbling species and elemental types.
+*   Advanced skill trees and more complex abilities.
+*   Deeper crafting systems (consumables, equipment, augments).
+*   New explorable zones with unique enemies and challenges.
+*   Story progression and quests.
+*   The Orbus/Ascension system for advanced Orbling evolution.
+*   PvP or asynchronous multiplayer features.
+
+
