@@ -1,3 +1,4 @@
+
 import Image from "next/image";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -99,8 +100,14 @@ export default function OrblingsPage() {
                       <span>SPD: {orbling.stats.spd}</span>
                     </div>
                     <Separator className="my-1" />
-                    <p>XP: {orbling.xp}/100 <Progress value={orbling.xp} className="mt-1 h-2" /></p>
-                    <p>RP: {orbling.rp} <Progress value={(orbling.rp / 50) * 100} className="mt-1 h-2" /> {/* Assuming max RP display up to 50 for progress */}</p>
+                    <div className="space-y-0.5">
+                      <span>XP: {orbling.xp}/100</span>
+                      <Progress value={orbling.xp} className="h-2" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <span>RP: {orbling.rp}</span>
+                      <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming max RP display up to 50 for progress */}
+                    </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
                     <ul className="list-disc list-inside ml-1">
