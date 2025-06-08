@@ -84,7 +84,7 @@ export default function ExplorePage() {
     if (gameOver) {
       setIsActivelyExploring(false);
       if (gameOver === "player_win" && battleOutcome) {
-        let outcomeMessages = [];
+        let outcomeMessages: React.ReactNode[] = [];
         outcomeMessages.push(
           <div key="rewards-header" className="flex items-center gap-2 mb-2">
             <Award className="h-5 w-5 text-yellow-500" />
@@ -98,17 +98,17 @@ export default function ExplorePage() {
           </p>
         );
 
-        battleOutcome.individualResults.forEach(res => {
+        battleOutcome.individualResults.forEach((res, index) => {
           if (res.didLevelUp) {
             outcomeMessages.push(
-              <p key={`levelup-${res.id}`} className="text-sm mt-1 flex items-center gap-1">
+              <p key={`levelup-${res.id}-${index}`} className="text-sm mt-1 flex items-center gap-1">
                 <Star className="h-4 w-4 text-yellow-400" />
                 <strong>{res.name}</strong> grew to Level <strong>{res.newLevel}!</strong> (XP: +{res.xpGained}, RP: +{res.rpGained})
               </p>
             );
           } else {
              outcomeMessages.push(
-              <p key={`nogrowth-${res.id}`} className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+              <p key={`nogrowth-${res.id}-${index}`} className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                  <Zap className="h-3 w-3 text-gray-400" />
                 {res.name} gained {res.xpGained} XP, {res.rpGained} RP.
               </p>
@@ -225,34 +225,38 @@ export default function ExplorePage() {
 
       <Card className="mb-8">
         <CardHeader>
-          <div className="flex justify-between items-center">
-            <CardTitle className="font-headline flex items-center gap-2">
-              <Icons.Battle className="h-6 w-6 text-destructive" /> Combat Zone
-            </CardTitle>
-            {!gameOver && (
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="auto-battle-switch-main"
-                  checked={isAutoBattleEnabled}
-                  onCheckedChange={toggleAutoBattle}
-                  disabled={isProcessingTurn || gameOver}
-                />
-                <Label htmlFor="auto-battle-switch-main" className="text-sm whitespace-nowrap">
-                  Auto-Battle {isAutoBattleEnabled ? "ON" : "OFF"}
-                </Label>
-              </div>
-            )}
-            {gameOver && (
-              <Badge variant={gameOver === "player_win" ? "default" : "destructive"} className="ml-auto text-lg">
-                {gameOver === "player_win" ? "Victory!" : "Defeat!"}
-              </Badge>
-            )}
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle className="font-headline flex items-center gap-2">
+                <Icons.Battle className="h-6 w-6 text-destructive" /> Combat Zone
+              </CardTitle>
+              <CardDescription className="mt-1">
+                {isTargeting && activePlayerOrbling ? `Select a target for ${activePlayerOrbling.name}.` :
+                  !gameOver && currentActorForDisplay ? `${currentActorName}'s turn.` :
+                    gameOver ? "The battle has concluded." : turnQueue.length === 0 ? "Loading participants..." : "Preparing..."}
+              </CardDescription>
+            </div>
+            <div className="flex flex-col items-end gap-2">
+                {!gameOver && (
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="auto-battle-switch-main"
+                      checked={isAutoBattleEnabled}
+                      onCheckedChange={toggleAutoBattle}
+                      disabled={isProcessingTurn || gameOver}
+                    />
+                    <Label htmlFor="auto-battle-switch-main" className="text-sm whitespace-nowrap">
+                      Auto-Battle {isAutoBattleEnabled ? "ON" : "OFF"}
+                    </Label>
+                  </div>
+                )}
+                {gameOver && (
+                  <Badge variant={gameOver === "player_win" ? "default" : "destructive"} className="text-lg">
+                    {gameOver === "player_win" ? "Victory!" : "Defeat!"}
+                  </Badge>
+                )}
+            </div>
           </div>
-          <CardDescription>
-            {isTargeting && activePlayerOrbling ? `Select a target for ${activePlayerOrbling.name}.` :
-              !gameOver && currentActorForDisplay ? `${currentActorName}'s turn.` :
-                gameOver ? "The battle has concluded." : turnQueue.length === 0 ? "Loading participants..." : "Preparing..."}
-          </CardDescription>
         </CardHeader>
         <CardContent className="p-4">
           <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg p-4 overflow-hidden">
@@ -369,3 +373,6 @@ export default function ExplorePage() {
     </div>
   );
 }
+
+
+    
