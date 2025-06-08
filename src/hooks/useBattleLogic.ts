@@ -10,7 +10,7 @@ import { addLogMessageUtil, getOrblingWithLatestStatsUtil } from "./battleUtils"
 import { advanceToNextActorLogic } from "./turnManager";
 import { performPlayerAttackLogic, performEnemyActionLogic } from "./actionExecutor";
 import { initializeBattleLogic, checkAndHandleGameOverLogic, handleBattleOutcomeLogic } from "./battleLifecycle";
-import { AUTO_BATTLE_ACTION_DELAY } from "@/data/battleConstants";
+import { AUTO_BATTLE_ACTION_DELAY, PLAYER_ACTION_DELAY, ENEMY_ACTION_DELAY } from "@/data/battleConstants";
 
 export type { Orbling, BattleOutcome };
 
@@ -24,31 +24,24 @@ export function useBattleLogic() {
   const {
     playerParty, enemyParty, battleLog, turnQueue, currentTurnIndex, roundCount,
     gameOver, battleOutcome, activePlayerOrbling, selectedTarget, isTargeting,
-    showActionButtons, isAutoBattleEnabled, // isAutoBattleEnabled is the state
-    // Battle State Setters
+    showActionButtons, isAutoBattleEnabled,
     setPlayerParty, setEnemyParty, setBattleLog, setTurnQueue, setCurrentTurnIndex, setRoundCount,
     setGameOver, setBattleOutcome, setActivePlayerOrbling, setSelectedTarget,
     setIsTargeting, setShowActionButtons, setIsAutoBattleEnabled,
-    // Refs from battleState
     currentActorForDisplayRef, isProcessingTurnRef, isHandlingActionDelayRef,
     isAutoProcessingCurrentActorRef, initialBattleSetupDoneRef, initialPlayerPartyIdsRef,
-    isAutoBattleEnabledRef, // isAutoBattleEnabledRef is the ref
-    gameOverRef, loggedTurnStartKeyRef,
-    // Timeout refs & clear function from battleState
+    isAutoBattleEnabledRef, gameOverRef, loggedTurnStartKeyRef,
     playerActionTimeoutRef, enemyActionTimeoutRef, autoBattleActionTimeoutRef,
     clearAllActionTimeouts,
   } = battleState;
 
-  // Effect to keep gameOverRef synced with gameOver state
   useEffect(() => {
     gameOverRef.current = gameOver;
   }, [gameOver]);
 
-  // Effect to keep isAutoBattleEnabledRef synced with isAutoBattleEnabled state
   useEffect(() => {
     isAutoBattleEnabledRef.current = isAutoBattleEnabled;
   }, [isAutoBattleEnabled]);
-
 
   const addLogMessage = useCallback((message: string) => {
     addLogMessageUtil(message, setBattleLog);
@@ -59,21 +52,20 @@ export function useBattleLogic() {
   }, [battleState, gameDataContext]);
 
   const advanceTurn = useCallback(() => {
-    advanceToNextActorLogic(battleState, gameDataContext, checkGameOver);
-  }, [battleState, gameDataContext, checkGameOver]);
+    advanceToNextActorLogic(battleState, checkGameOver);
+  }, [battleState, checkGameOver]);
 
   const performAttack = useCallback((attacker: Orbling, target: Orbling) => {
-    performPlayerAttackLogic(attacker, target, battleState, gameDataContext, advanceTurn, checkGameOver);
-  }, [battleState, gameDataContext, advanceTurn, checkGameOver]);
+    performPlayerAttackLogic(attacker, target, battleState, advanceTurn, checkGameOver);
+  }, [battleState, advanceTurn, checkGameOver]);
 
   const performEnemyTurn = useCallback((enemy: Orbling) => {
-    performEnemyActionLogic(enemy, battleState, gameDataContext, advanceTurn, checkGameOver);
-  }, [battleState, gameDataContext, advanceTurn, checkGameOver]);
+    performEnemyActionLogic(enemy, battleState, advanceTurn, checkGameOver);
+  }, [battleState, advanceTurn, checkGameOver]);
 
   const initiateAutoBattleAction = useCallback((actor: Orbling) => {
     if (gameOverRef.current || actor.currentHp <= 0 || !actor.isPlayer || !isAutoBattleEnabledRef.current) {
       if (isAutoProcessingCurrentActorRef.current) isAutoProcessingCurrentActorRef.current = false;
-      // If an auto-action is aborted, and a general processing lock was on but no specific delay, advance turn
       if (isProcessingTurnRef.current && !isHandlingActionDelayRef.current && !checkGameOver()) {
         advanceTurn();
       }
@@ -91,25 +83,64 @@ export function useBattleLogic() {
     }
     const randomEnemyTarget = livingEnemies[Math.floor(Math.random() * livingEnemies.length)];
 
-    clearAllActionTimeouts(); // Clear any other pending action delays
-    isAutoProcessingCurrentActorRef.current = true; // Lock for this specific auto-battle pre-action delay
+    clearAllActionTimeouts();
+    isAutoProcessingCurrentActorRef.current = true;
 
     autoBattleActionTimeoutRef.current = setTimeout(() => {
-      isAutoProcessingCurrentActorRef.current = false; // Release this specific lock
+      isAutoProcessingCurrentActorRef.current = false;
       const currentActorForAction = getOrblingWithLatestStatsUtil(actor, playerParty, enemyParty);
       const currentTargetForAction = getOrblingWithLatestStatsUtil(randomEnemyTarget, playerParty, enemyParty);
 
       if (currentActorForAction?.currentHp > 0 && currentTargetForAction?.currentHp > 0 && isAutoBattleEnabledRef.current && !gameOverRef.current) {
         performAttack(currentActorForAction, currentTargetForAction);
       } else {
-        addLogMessage(`Auto-battle for ${actor.name} aborted (actor/target defeated or auto-battle disabled).`);
-        // If auto-battle was aborted and a general processing lock was on, try to advance turn
+        addLogMessage(`Auto-battle for ${actor.name} aborted.`);
         if (isProcessingTurnRef.current && !isHandlingActionDelayRef.current && !checkGameOver()) {
           advanceTurn();
         }
       }
     }, AUTO_BATTLE_ACTION_DELAY);
   }, [enemyParty, playerParty, performAttack, advanceTurn, checkGameOver, addLogMessage, clearAllActionTimeouts, autoBattleActionTimeoutRef, isAutoProcessingCurrentActorRef, isProcessingTurnRef, isHandlingActionDelayRef]);
+
+
+  const toggleAutoBattle = useCallback(() => {
+    const newAutoBattleState = !isAutoBattleEnabledRef.current;
+    setIsAutoBattleEnabled(newAutoBattleState); // Updates state & ref via useEffect
+    addLogMessage(`Auto-Battle ${newAutoBattleState ? 'Enabled' : 'Disabled'}.`);
+
+    const actor = currentActorForDisplayRef.current;
+
+    if (newAutoBattleState) {
+      setShowActionButtons(false);
+      setIsTargeting(false);
+      setSelectedTarget(null);
+      if (actor?.isPlayer && actor.currentHp > 0 && !gameOverRef.current) {
+        if (!isProcessingTurnRef.current && !isHandlingActionDelayRef.current && !isAutoProcessingCurrentActorRef.current) {
+          isProcessingTurnRef.current = true;
+          initiateAutoBattleAction(actor);
+        }
+      }
+    } else { // Auto-battle turned OFF
+      clearAllActionTimeouts();
+      isAutoProcessingCurrentActorRef.current = false;
+      if (actor?.isPlayer && actor.currentHp > 0 && !gameOverRef.current) {
+        setShowActionButtons(true);
+        setActivePlayerOrbling(actor);
+        setIsTargeting(false);
+        if (isProcessingTurnRef.current && !isHandlingActionDelayRef.current) {
+           isProcessingTurnRef.current = false;
+        }
+      }
+    }
+  }, [
+    addLogMessage, setIsAutoBattleEnabled,
+    setShowActionButtons, setIsTargeting, setSelectedTarget, setActivePlayerOrbling,
+    initiateAutoBattleAction, clearAllActionTimeouts
+    // isAutoBattleEnabledRef.current is read directly, so not a dep for useCallback stability
+    // currentActorForDisplayRef.current is read, not a dep for stability
+    // gameOverRef.current is read, not a dep for stability
+    // isProcessingTurnRef, isHandlingActionDelayRef, isAutoProcessingCurrentActorRef are refs
+  ]);
 
 
   const initializeBattleWrapper = useCallback(() => {
@@ -119,17 +150,15 @@ export function useBattleLogic() {
     isAutoProcessingCurrentActorRef.current = false;
     initialBattleSetupDoneRef.current = false;
     loggedTurnStartKeyRef.current = null;
-    setIsAutoBattleEnabled(false); // Set state
-    isAutoBattleEnabledRef.current = false; // Sync ref
+    setIsAutoBattleEnabled(false);
+    isAutoBattleEnabledRef.current = false;
 
     const success = initializeBattleLogic(battleState, gameDataContext, toast);
     if (success) {
       initialBattleSetupDoneRef.current = true;
-      // Defer the first advanceTurn call slightly to allow React to process initial state updates.
       setTimeout(() => {
         if (!gameOverRef.current) {
           if (!isProcessingTurnRef.current && !isHandlingActionDelayRef.current && !isAutoProcessingCurrentActorRef.current) {
-            // isProcessingTurnRef will be set to true by mainTurnProcessingEffect when it picks up the first actor
             advanceTurn();
           }
         } else {
@@ -137,8 +166,8 @@ export function useBattleLogic() {
         }
       }, 0);
     } else {
-      initialBattleSetupDoneRef.current = true;
-      isProcessingTurnRef.current = false;
+      initialBattleSetupDoneRef.current = true; // Still mark as "done" to prevent re-init loops
+      isProcessingTurnRef.current = false; // Ensure lock is released if init failed
     }
     return success;
   }, [battleState, gameDataContext, toast, advanceTurn, clearAllActionTimeouts, setIsAutoBattleEnabled]);
@@ -146,24 +175,19 @@ export function useBattleLogic() {
 
   // MAIN TURN PROCESSING useEffect
   const mainTurnProcessingEffect = useEffect(() => {
-    if (gameOver) {
+    if (gameOverRef.current) {
       if (isProcessingTurnRef.current) isProcessingTurnRef.current = false;
       return;
     }
     if (!isGameLoaded || !initialBattleSetupDoneRef.current) return;
-    // If any action-specific delay is active, wait for it to complete.
     if (isHandlingActionDelayRef.current || isAutoProcessingCurrentActorRef.current) return;
-    // If a turn is already marked as being processed by this effect, don't re-enter.
     if (isProcessingTurnRef.current && currentTurnIndex !== -1) return;
-
 
     const actorFromQueue = (currentTurnIndex >= 0 && currentTurnIndex < turnQueue.length) ? turnQueue[currentTurnIndex] : null;
     const actorForProcessing = actorFromQueue ? getOrblingWithLatestStatsUtil(actorFromQueue, playerParty, enemyParty) : null;
 
     if (!actorForProcessing || actorForProcessing.currentHp <= 0) {
-      // If no valid actor or actor is defeated, try to advance.
-      // The lock will be managed by advanceTurn or subsequent gameOver.
-      if (!checkGameOver()) { // Avoid advancing if game is already over
+      if (!checkGameOver()) {
           advanceTurn();
       } else {
          if(isProcessingTurnRef.current) isProcessingTurnRef.current = false;
@@ -171,7 +195,6 @@ export function useBattleLogic() {
       return;
     }
 
-    // Valid actor to process. Acquire main processing lock.
     isProcessingTurnRef.current = true;
     currentActorForDisplayRef.current = actorForProcessing;
     setActivePlayerOrbling(actorForProcessing.isPlayer ? actorForProcessing : null);
@@ -187,34 +210,28 @@ export function useBattleLogic() {
         setShowActionButtons(false);
         setIsTargeting(false);
         setSelectedTarget(null);
-        // isProcessingTurnRef is already true
         initiateAutoBattleAction(actorForProcessing);
-      } else { // Manual player turn
+      } else {
         setShowActionButtons(true);
         setIsTargeting(false);
         setSelectedTarget(null);
-        isProcessingTurnRef.current = false; // Release lock for manual input
+        isProcessingTurnRef.current = false;
       }
     } else { // Enemy turn
       setShowActionButtons(false);
       setIsTargeting(false);
       setSelectedTarget(null);
-      // isProcessingTurnRef is already true
       performEnemyTurn(actorForProcessing);
     }
   }, [
-    isGameLoaded, gameOver, currentTurnIndex, turnQueue, playerParty, enemyParty, roundCount, // Core state dependencies
-    // battleState setters/refs passed to helpers
+    isGameLoaded, currentTurnIndex, turnQueue, playerParty, enemyParty, roundCount,
     setActivePlayerOrbling, setShowActionButtons, setIsTargeting, setSelectedTarget,
-    // memoized callbacks
     advanceTurn, initiateAutoBattleAction, performEnemyTurn, checkGameOver, addLogMessage
   ]);
 
 
-  // Synchronize Orbling names from GameDataContext with battle state
   useEffect(() => {
     if (!isGameLoaded || !initialBattleSetupDoneRef.current || !playerParty.length) return;
-
     let namesActuallyChanged = false;
     const updatedPlayerParty = playerParty.map(battleOrbling => {
       const contextOrbling = contextPlayerOrblings.find(co => co.id === battleOrbling.id);
@@ -243,10 +260,9 @@ export function useBattleLogic() {
         if (updatedActive) setActivePlayerOrbling(updatedActive);
       }
     }
-  }, [contextPlayerOrblings, isGameLoaded, playerParty, activePlayerOrbling, setPlayerParty, setTurnQueue, setActivePlayerOrbling]);
+  }, [contextPlayerOrblings, isGameLoaded, playerParty, activePlayerOrbling, setPlayerParty, setTurnQueue, setActivePlayerOrbling, initialBattleSetupDoneRef]);
 
 
-  // Game Over Outcome Processing
   useEffect(() => {
     if (gameOver && initialBattleSetupDoneRef.current && !battleOutcome) {
       handleBattleOutcomeLogic(battleState, gameDataContext);
@@ -255,7 +271,6 @@ export function useBattleLogic() {
     }
   }, [gameOver, battleOutcome, battleState, gameDataContext, clearAllActionTimeouts]);
 
-  // --- UI Interaction Callbacks ---
   const onAttackClick = useCallback(() => {
     if (gameOverRef.current || !activePlayerOrbling || activePlayerOrbling.currentHp <= 0 || isTargeting || isAutoBattleEnabledRef.current) return;
     if (isProcessingTurnRef.current || isHandlingActionDelayRef.current || isAutoProcessingCurrentActorRef.current) {
@@ -276,7 +291,7 @@ export function useBattleLogic() {
       }
       return;
     }
-    if (!isProcessingTurnRef.current && !isAutoBattleEnabledRef.current) { // Ensure lock was acquired unless auto-battling
+    if (!isProcessingTurnRef.current && !isAutoBattleEnabledRef.current) {
       addLogMessage("Target selection error: Not ready for action."); return;
     }
     if (target.isPlayer === activePlayerOrbling.isPlayer) {
@@ -287,56 +302,12 @@ export function useBattleLogic() {
       return;
     }
     setSelectedTarget(target);
-    // performAttack will handle its own delays and then advanceTurn. isProcessingTurnRef remains true.
     performAttack(activePlayerOrbling, target);
   }, [activePlayerOrbling, isTargeting, performAttack, addLogMessage, setSelectedTarget, setIsTargeting, setShowActionButtons]);
 
   const updateOrblingNameInBattle = useCallback((orblingId: number, newName: string) => {
     updateContextOrblingName(orblingId, newName);
   }, [updateContextOrblingName]);
-
-
-  const toggleAutoBattle = useCallback(() => {
-    const newAutoBattleState = !isAutoBattleEnabledRef.current;
-    setIsAutoBattleEnabled(newAutoBattleState); // This will trigger the ref sync effect
-    // isAutoBattleEnabledRef.current = newAutoBattleState; // Already handled by effect
-    addLogMessage(`Auto-Battle ${newAutoBattleState ? 'Enabled' : 'Disabled'}.`);
-
-    const actor = currentActorForDisplayRef.current;
-
-    if (newAutoBattleState) {
-      setShowActionButtons(false);
-      setIsTargeting(false);
-      setSelectedTarget(null);
-      // If it's a player's turn, no other processing is active, and we are not mid-delay, try to initiate auto-battle
-      if (actor?.isPlayer && actor.currentHp > 0 && !gameOverRef.current) {
-        if (!isProcessingTurnRef.current && !isHandlingActionDelayRef.current && !isAutoProcessingCurrentActorRef.current) {
-          isProcessingTurnRef.current = true; // Acquire lock for auto-battle initiation
-          initiateAutoBattleAction(actor);
-        }
-      }
-    } else { // Auto-battle turned OFF
-      clearAllActionTimeouts(); // Stop any pending auto-battle pre-action
-      isAutoProcessingCurrentActorRef.current = false; // Ensure this specific lock is released
-
-      // If it was a player's turn, restore manual controls
-      if (actor?.isPlayer && actor.currentHp > 0 && !gameOverRef.current) {
-        setShowActionButtons(true);
-        setActivePlayerOrbling(actor); // Ensure active orbling is set for UI
-        setIsTargeting(false);
-        // Release the main processing lock if it was held by an auto-battle process that's now cancelled
-        // and no other system delay (like post-action) is active.
-        if (isProcessingTurnRef.current && !isHandlingActionDelayRef.current) {
-           isProcessingTurnRef.current = false;
-        }
-      }
-    }
-  }, [
-    addLogMessage, setIsAutoBattleEnabled,
-    setShowActionButtons, setIsTargeting, setSelectedTarget, setActivePlayerOrbling,
-    initiateAutoBattleAction, clearAllActionTimeouts
-  ]);
-
 
   const currentActorForUI = useMemo(() => {
     if (!initialBattleSetupDoneRef.current || !turnQueue || currentTurnIndex < 0 || currentTurnIndex >= turnQueue.length) {
@@ -361,7 +332,7 @@ export function useBattleLogic() {
     updateOrblingName: updateOrblingNameInBattle,
     isBattleReady: isBattleFullyLoadedAndActive,
     isAutoBattleEnabled,
-    toggleAutoBattle, // This is now the new comprehensive useCallback
+    toggleAutoBattle,
     isProcessingTurn: anyProcessingLockActive,
   };
 }
