@@ -2,7 +2,7 @@ import type { Area } from "./AreaDefinitionService"; // Assuming Area type is de
 import type { EnemyOrbling } from "../types/EnemyOrbling"; // Assuming EnemyOrbling type is defined here
 import { EncounterTableManager } from "./EncounterTableManager"; // Assuming EncounterTableManager is exported as a class or object
 
-// Assuming EnemyDataRepository exists to create enemy instances
+import type { Orbling } from "/src/services/BattleStateService"; // Import Orbling type
 // import { EnemyDataRepository } from "./EnemyDataRepository";
 
 export class EncounterGenerationService {
@@ -19,7 +19,7 @@ export class EncounterGenerationService {
      * @param areaId The ID of the area to generate an encounter for.
      * @returns An array of EnemyOrbling objects for the encounter.
      */
-    generateEncounter(areaId: string): EnemyOrbling[] {
+    generateEnemyParty(areaId: string): Orbling[] {
         const encounterTable = this.encounterTableManager.getEncounterTable(areaId);
 
         if (!encounterTable || encounterTable.length === 0) {
@@ -50,7 +50,7 @@ export class EncounterGenerationService {
         }
 
 
-        const enemyParty: EnemyOrbling[] = [];
+        const enemyParty: Orbling[] = [];
         for (const enemyType of selectedConfiguration.enemyTypes) {
             // In a real implementation, you would use an EnemyDataRepository
             // to create actual enemy Orbling instances with their stats, etc.
@@ -63,20 +63,20 @@ export class EncounterGenerationService {
             //     console.warn(`Could not create enemy of type: ${enemyType}`);
             // }
 
-            // Placeholder: Create a minimal EnemyOrbling object
+            // Placeholder: Create a minimal Orbling object for the enemy
              enemyParty.push({
                  id: Math.random(), // Simple random ID for placeholder
                  name: enemyType,
-                 type: enemyType, // Or map to a proper enemy type
+                 role: enemyType, // Use enemyType as role for now
                  level: 1, // Placeholder level
-                 stats: { hp: 10, mp: 5, atk: 3, def: 2, matk: 3, mdef: 2, spd: 4 }, // Placeholder stats
+                 hp: 10, maxHp: 10, // Placeholder HP
+                 mp: 5, maxMp: 5, // Placeholder MP
+                 atk: 3, def: 2, matk: 3, mdef: 2, spd: 4, // Placeholder stats
                  currentHp: 10,
                  currentMp: 5,
-                 role: "Basic Enemy", // Placeholder role
                  skills: [], // Placeholder skills
-                 potentialRewards: { xp: 10, rp: 2, materials: [] }, // Placeholder rewards
-                 // Add other necessary EnemyOrbling properties
-             } as EnemyOrbling); // Cast as EnemyOrbling, assuming it matches the structure
+                 isPlayer: false, // Clearly mark as enemy
+             });
         }
 
         return enemyParty;
