@@ -1,9 +1,9 @@
 
 "use client";
 
-// It's better to have Orbling and BattleOutcome types defined in a central place (e.g., types/battle.ts or within useBattleLogic.ts itself if it's the primary consumer)
-// For now, we'll assume these types are imported or defined elsewhere.
-// Let's define them here for clarity if they are not strictly from useBattleLogic's internal scope.
+import { useState, useEffect, useCallback, useRef }  from "react";
+import type { PlayerOrbling as ContextPlayerOrbling, LevelUpResult } from "@/contexts/GameDataContext";
+
 
 export interface OrblingStats {
   hp: number; maxHp: number; mp: number; maxMp: number;
@@ -15,13 +15,11 @@ export interface Orbling extends OrblingStats {
   currentHp: number; currentMp: number; level: number;
 }
 
-export interface BattleOutcome { // Assuming LevelUpResult is defined in GameDataContext
+export interface BattleOutcome {
   totalXpAwarded: number; totalRpAwarded: number;
-  individualResults: any[]; // Replace 'any' with 'LevelUpResult' from GameDataContext if possible
+  individualResults: LevelUpResult[];
 }
 
-
-import { useState, useEffect, useCallback, useRef }  from "react";
 
 export interface BattleStateReturnType {
   playerParty: Orbling[];
@@ -50,15 +48,24 @@ export interface BattleStateReturnType {
   setShowActionButtons: React.Dispatch<React.SetStateAction<boolean>>;
   isAutoBattleEnabled: boolean;
   setIsAutoBattleEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+  
+  // Refs
   currentActorForDisplayRef: React.MutableRefObject<Orbling | null>;
   isProcessingTurnRef: React.MutableRefObject<boolean>;
   isHandlingActionDelayRef: React.MutableRefObject<boolean>;
   isAutoProcessingCurrentActorRef: React.MutableRefObject<boolean>;
   initialBattleSetupDoneRef: React.MutableRefObject<boolean>;
   initialPlayerPartyIdsRef: React.MutableRefObject<number[]>;
+  isAutoBattleEnabledRef: React.MutableRefObject<boolean>;
+  gameOverRef: React.MutableRefObject<"player_win" | "enemy_win" | null>;
+
+
+  // Timeout Refs
   playerActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
   enemyActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
   autoBattleActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
+  
+  // Utility Functions
   clearAllActionTimeouts: () => void;
 }
 
@@ -67,8 +74,8 @@ export function useBattleState(): BattleStateReturnType {
   const [enemyParty, setEnemyParty] = useState<Orbling[]>([]);
   const [battleLog, setBattleLog] = useState<string[]>([]);
   const [turnQueue, setTurnQueue] = useState<Orbling[]>([]);
-  const [currentTurnIndex, setCurrentTurnIndex] = useState(-1);
-  const [roundCount, setRoundCount] = useState(1);
+  const [currentTurnIndex, setCurrentTurnIndex] = useState(-1); // Start at -1, first advance makes it 0
+  const [roundCount, setRoundCount] = useState(0); // Start at 0, first advance makes it 1
   const [gameOver, setGameOver] = useState<"player_win" | "enemy_win" | null>(null);
   const [battleOutcome, setBattleOutcome] = useState<BattleOutcome | null>(null);
 
@@ -78,13 +85,18 @@ export function useBattleState(): BattleStateReturnType {
   const [showActionButtons, setShowActionButtons] = useState(false);
   const [isAutoBattleEnabled, setIsAutoBattleEnabled] = useState(false);
 
+  // Refs
   const currentActorForDisplayRef = useRef<Orbling | null>(null);
-  const isProcessingTurnRef = useRef(false);
-  const isHandlingActionDelayRef = useRef(false);
-  const isAutoProcessingCurrentActorRef = useRef(false);
+  const isProcessingTurnRef = useRef(false); // Main lock for turn processing
+  const isHandlingActionDelayRef = useRef(false); // Lock for post-action delays (player/enemy)
+  const isAutoProcessingCurrentActorRef = useRef(false); // Lock for auto-battle pre-action delay
   const initialBattleSetupDoneRef = useRef(false);
   const initialPlayerPartyIdsRef = useRef<number[]>([]);
+  const isAutoBattleEnabledRef = useRef(isAutoBattleEnabled);
+  const gameOverRef = useRef(gameOver);
 
+
+  // Timeout Refs
   const playerActionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const enemyActionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const autoBattleActionTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -99,6 +111,7 @@ export function useBattleState(): BattleStateReturnType {
   }, []);
 
    useEffect(() => {
+    // Cleanup timeouts when the component unmounts or hook is re-evaluated extensively
     return () => clearAllActionTimeouts();
   }, [clearAllActionTimeouts]);
 
@@ -117,12 +130,16 @@ export function useBattleState(): BattleStateReturnType {
     isTargeting, setIsTargeting,
     showActionButtons, setShowActionButtons,
     isAutoBattleEnabled, setIsAutoBattleEnabled,
+    
     currentActorForDisplayRef,
     isProcessingTurnRef,
     isHandlingActionDelayRef,
     isAutoProcessingCurrentActorRef,
     initialBattleSetupDoneRef,
     initialPlayerPartyIdsRef,
+    isAutoBattleEnabledRef,
+    gameOverRef,
+
     playerActionTimeoutRef,
     enemyActionTimeoutRef,
     autoBattleActionTimeoutRef,
