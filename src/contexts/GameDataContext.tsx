@@ -217,8 +217,8 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     setGameData(freshInitialData);
     localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(freshInitialData));
     toast({ title: "Game Reset", description: "Your progress has been reset to default." });
-    setIsGameLoaded(false);
-    loadGame();
+    setIsGameLoaded(false); // Trigger a reload sequence
+    loadGame(); // Reload to ensure clean state
   }, [toast, loadGame]);
 
   const updateOrblingName = useCallback((orblingId: number, newName: string) => {
@@ -284,12 +284,16 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         }
         success = true;
         const updatedMaterials = [...prevData.playerMaterials];
-        if (newQuantity === 0 && quantityChange < 0) {
+        if (newQuantity === 0 && quantityChange < 0) { // Remove if quantity becomes 0
             updatedMaterials.splice(materialIndex, 1);
         } else {
             updatedMaterials[materialIndex] = { ...updatedMaterials[materialIndex], quantity: newQuantity };
         }
         return { ...prevData, playerMaterials: updatedMaterials };
+      }
+      // If material not found and quantityChange is not positive (e.g. trying to remove non-existent)
+      if(quantityChange < 0) {
+          toast({ title: "Material Not Found", description: `Cannot remove ${materialName}, not in inventory.`, variant: "destructive" });
       }
       success = false;
       return prevData;
@@ -323,66 +327,76 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       })),
     }));
     toast({ title: "Party Rested", description: "All Orblings have been restored to full health and mana." });
-    saveGame();
+    saveGame(); // Save after resting
   }, [toast, saveGame]);
 
-  const awardBattleRewards = useCallback((rewards: Array<{ orblingId: number; xpGained: number; rpGained: number }>): LevelUpResult[] => {
+  const awardBattleRewards = useCallback((rewardsInput: Array<{ orblingId: number; xpGained: number; rpGained: number }>): LevelUpResult[] => {
+    const currentGlobalOrblings = gameData.playerOrblings;
     const results: LevelUpResult[] = [];
-    let gameChanged = false;
+    let gameHasChanged = false;
 
-    setGameData(prevData => {
-      const newPlayerOrblings = prevData.playerOrblings.map(orbling => {
-        const rewardInfo = rewards.find(r => r.orblingId === orbling.id);
-        if (!rewardInfo) return orbling;
+    const newPlayerOrblingsState = currentGlobalOrblings.map(orbling => {
+      const rewardInfo = rewardsInput.find(r => r.orblingId === orbling.id);
+      if (!rewardInfo) {
+        return orbling; // No changes for this orbling
+      }
 
-        gameChanged = true;
-        let currentOrbling = { ...orbling };
-        currentOrbling.xp += rewardInfo.xpGained;
-        currentOrbling.rp += rewardInfo.rpGained;
+      if (!gameHasChanged) gameHasChanged = true;
+      
+      let updatedOrbling = { ...orbling };
+      const oldLevel = updatedOrbling.level; 
 
-        const oldLevel = currentOrbling.level;
-        let didLevelUpThisCycle = false;
+      updatedOrbling.xp += rewardInfo.xpGained;
+      updatedOrbling.rp += rewardInfo.rpGained;
+      let didLevelUpThisCycle = false;
 
-        while (currentOrbling.xp >= XP_TO_LEVEL_UP) {
-          didLevelUpThisCycle = true;
-          currentOrbling.level++;
-          currentOrbling.xp -= XP_TO_LEVEL_UP;
-
-          const statGains = STAT_GAINS_PER_LEVEL_BY_ROLE[currentOrbling.role] || STAT_GAINS_PER_LEVEL_BY_ROLE["Basic Orbling"];
-          const newStats = { ...currentOrbling.stats };
-          for (const statKey in statGains) {
-            const key = statKey as keyof PlayerOrblingStats;
-            newStats[key] = (newStats[key] || 0) + (statGains[key] || 0);
-          }
-          currentOrbling.stats = newStats;
-          currentOrbling.currentHp = newStats.hp; // Restore HP/MP on level up
-          currentOrbling.currentMp = newStats.mp;
+      while (updatedOrbling.xp >= XP_TO_LEVEL_UP) {
+        didLevelUpThisCycle = true;
+        updatedOrbling.level++;
+        updatedOrbling.xp -= XP_TO_LEVEL_UP;
+        const statGains = STAT_GAINS_PER_LEVEL_BY_ROLE[updatedOrbling.role] || STAT_GAINS_PER_LEVEL_BY_ROLE["Basic Orbling"];
+        const newStatsForLevelUp = { ...updatedOrbling.stats };
+        for (const statKey in statGains) {
+          const key = statKey as keyof PlayerOrblingStats;
+          newStatsForLevelUp[key] = (newStatsForLevelUp[key] || 0) + (statGains[key] || 0);
         }
+        updatedOrbling.stats = newStatsForLevelUp;
+        updatedOrbling.currentHp = newStatsForLevelUp.hp; // Restore HP on level up
+        updatedOrbling.currentMp = newStatsForLevelUp.mp; // Restore MP on level up
+      }
 
-        if (didLevelUpThisCycle) {
-          toast({ title: "Level Up!", description: `${currentOrbling.name} grew to Level ${currentOrbling.level}!` });
-        }
-        
-        results.push({
-          id: currentOrbling.id,
-          name: currentOrbling.name,
-          oldLevel: oldLevel,
-          newLevel: currentOrbling.level,
-          didLevelUp: didLevelUpThisCycle,
-          newStats: currentOrbling.stats,
-          xpGained: rewardInfo.xpGained,
-          rpGained: rewardInfo.rpGained,
+      if (didLevelUpThisCycle) {
+        toast({
+          id: `levelup-${updatedOrbling.id}-${updatedOrbling.level}`, // Unique toast ID per level up event
+          title: "Level Up!",
+          description: `${updatedOrbling.name} grew to Level ${updatedOrbling.level}!`,
         });
-        return currentOrbling;
+      }
+      
+      results.push({
+        id: updatedOrbling.id,
+        name: updatedOrbling.name,
+        oldLevel: oldLevel,
+        newLevel: updatedOrbling.level,
+        didLevelUp: didLevelUpThisCycle,
+        newStats: updatedOrbling.stats,
+        xpGained: rewardInfo.xpGained,
+        rpGained: rewardInfo.rpGained,
       });
-      return { ...prevData, playerOrblings: newPlayerOrblings };
+      
+      return updatedOrbling;
     });
 
-    if (gameChanged) {
-      saveGame(); // Save game after all rewards and level ups are processed
+    if (gameHasChanged) {
+      setGameData(prevData => ({ // Use functional update for setGameData
+        ...prevData,
+        playerOrblings: newPlayerOrblingsState,
+      }));
+      saveGame();
     }
+    
     return results;
-  }, [toast, saveGame]);
+  }, [gameData.playerOrblings, toast, saveGame]); // gameData.playerOrblings is a dependency to get the latest state
 
 
   return (
@@ -412,4 +426,3 @@ export const useGameData = (): GameDataContextType => {
   }
   return context;
 };
-
