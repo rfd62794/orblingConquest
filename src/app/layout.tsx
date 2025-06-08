@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { AppShell } from '@/components/layout/app-shell';
 import './globals.css';
 import { OrblingsProvider } from '@/contexts/OrblingsContext';
+import { DebugProvider } from '@/contexts/DebugContext'; // Import DebugProvider
 
 export const metadata: Metadata = {
   title: 'Orbling Conquest',
@@ -22,9 +23,11 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <OrblingsProvider>
-          <AppShell>{children}</AppShell>
-        </OrblingsProvider>
+        <DebugProvider> {/* Wrap OrblingsProvider with DebugProvider */}
+          <OrblingsProvider>
+            <AppShell>{children}</AppShell>
+          </OrblingsProvider>
+        </DebugProvider>
       </body>
     </html>
   );

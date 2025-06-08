@@ -1,18 +1,18 @@
 
 "use client";
 
-import Image from "next/image";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, Zap, HeartHandshake, CheckCircle, XCircle } from "lucide-react"; // Added CheckCircle, XCircle
+import { Users, Zap, HeartHandshake, CheckCircle, XCircle } from "lucide-react"; 
 import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useOrblings } from "@/contexts/OrblingsContext";
 import { EditableName } from "@/components/ui/editable-name";
+import { ConditionalImage } from "@/components/ui/conditional-image"; // Import ConditionalImage
 
 const getRoleIcon = (role: string) => {
   switch (role) {
@@ -55,7 +55,13 @@ export default function OrblingsPage() {
               {activeParty.length > 0 ? activeParty.map(orbling => (
                 <Card key={orbling.id} className="overflow-hidden flex flex-col">
                   <div className="relative h-40 w-full">
-                    <Image src={orbling.imageUrl} alt={orbling.name} layout="fill" objectFit="cover" data-ai-hint={orbling.imageHint} />
+                    <ConditionalImage // Use ConditionalImage
+                      src={orbling.imageUrl} 
+                      alt={orbling.name} 
+                      fill
+                      style={{ objectFit: "cover" }}
+                      data-ai-hint={orbling.imageHint} 
+                    />
                   </div>
                   <CardHeader>
                     <CardTitle className="font-headline flex items-center">
@@ -150,7 +156,13 @@ export default function OrblingsPage() {
                   className={`overflow-hidden text-center flex flex-col ${orbling.isActivePartyMember ? 'border-primary ring-2 ring-primary' : ''}`}
                 >
                    <div className="relative h-32 w-full">
-                    <Image src={orbling.imageUrl} alt={orbling.name} layout="fill" objectFit="cover" data-ai-hint={orbling.imageHint} />
+                    <ConditionalImage // Use ConditionalImage
+                      src={orbling.imageUrl} 
+                      alt={orbling.name} 
+                      fill
+                      style={{ objectFit: "cover" }}
+                      data-ai-hint={orbling.imageHint} 
+                    />
                      {orbling.isActivePartyMember && (
                         <Badge className="absolute top-2 right-2 bg-primary/80 backdrop-blur-sm text-primary-foreground">Active</Badge>
                      )}

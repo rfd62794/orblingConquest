@@ -1,6 +1,6 @@
 
 import type { LucideProps } from 'lucide-react';
-import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3 } from 'lucide-react';
+import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3, Bug } from 'lucide-react'; // Added Bug
 
 export const Icons = {
   Logo: (props: LucideProps) => <Gamepad2 {...props} />,
@@ -15,6 +15,7 @@ export const Icons = {
   Mage: Sparkles,
   Cleric: HeartPulse,
   PencilIcon: Edit3,
+  Bug: Bug, // Added Bug icon
   // Add more custom or game-specific icons here
   // Example for a specific stat icon (conceptual)
   // AttackStat: (props: LucideProps) => (

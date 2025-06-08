@@ -1,9 +1,10 @@
-import Image from "next/image";
+
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Icons } from "@/components/icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { ConditionalImage } from "@/components/ui/conditional-image"; // Import ConditionalImage
 
 interface FeatureCardProps {
   title: string;
@@ -20,11 +21,11 @@ function FeatureCard({ title, description, href, icon: Icon, imageSrc, imageAlt,
     <Card className="flex flex-col overflow-hidden shadow-lg transition-all hover:shadow-xl">
       <CardHeader className="p-0">
         <div className="relative h-48 w-full">
-          <Image
+          <ConditionalImage // Use ConditionalImage
             src={imageSrc}
             alt={imageAlt}
             fill
-            className="object-cover"
+            style={{ objectFit: "cover" }} // Use style for objectFit with fill
             data-ai-hint={imageHint}
           />
         </div>
@@ -56,11 +57,11 @@ export default function HomePage() {
 
       <section className="mb-16">
         <div className="relative h-64 md:h-96 w-full overflow-hidden rounded-xl shadow-2xl">
-           <Image
+           <ConditionalImage // Use ConditionalImage
             src="https://placehold.co/1200x400.png"
             alt="Orbling Conquest hero image"
             fill
-            className="object-cover"
+            style={{ objectFit: "cover" }} // Use style for objectFit with fill
             data-ai-hint="alien planet landscape ruins"
             priority
           />

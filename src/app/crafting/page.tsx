@@ -1,15 +1,15 @@
+
 "use client";
 
-import Image from "next/image";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Icons } from "@/components/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useState } from "react"; // For managing selected core
+import { useState } from "react"; 
+import { ConditionalImage } from "@/components/ui/conditional-image"; // Import ConditionalImage
 
 // GDD Aligned Craftable Role Cores
 const craftableRoleCores = [
@@ -53,7 +53,6 @@ const craftableRoleCores = [
     id: "cleric_core", name: "Cleric Core", 
     description: "The Cleric Core. Provides healing and support to the party. Modifies stats for high MP/MDEF.",
     materials: [
-      // GDD doesn't specify Cleric Core materials, making some up.
       { name: "Soothing Herb", quantity: 3, imageHint: "green leaf" }, 
       { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
     ],
@@ -69,13 +68,10 @@ const playerMaterials = [
   { name: "Frayed Bowstring", quantity: 4, imageHint: "old string" },
   { name: "Charged Crystal Shard", quantity: 6, imageHint: "glowing crystal" },
   { name: "Soothing Herb", quantity: 3, imageHint: "green leaf" },
-  { name: "Rare Orbling Scale", quantity: 2, imageHint: "shiny scale" }, // Keep some generic ones
+  { name: "Rare Orbling Scale", quantity: 2, imageHint: "shiny scale" }, 
 ];
 
 export default function CraftingPage() {
-  // For this page, we'll use a simple state to show the selected core.
-  // In a real app, this would come from the Select component's onValueChange.
-  // For now, just display the first core.
   const [selectedCoreId, setSelectedCoreId] = useState<string | undefined>(craftableRoleCores[0]?.id);
   
   const selectedCore = craftableRoleCores.find(core => core.id === selectedCoreId);
@@ -92,7 +88,6 @@ export default function CraftingPage() {
       />
 
       <div className="grid lg:grid-cols-3 gap-8">
-        {/* Crafting Interface */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="font-headline flex items-center gap-2">
@@ -130,7 +125,13 @@ export default function CraftingPage() {
                     {selectedCore.materials.map(mat => (
                       <li key={mat.name} className="flex justify-between items-center text-sm">
                         <span className="flex items-center">
-                           <Image src={`https://placehold.co/20x20.png`} alt={mat.name} width={20} height={20} className="rounded-sm mr-2" data-ai-hint={mat.imageHint} />
+                           <ConditionalImage // Use ConditionalImage
+                            src={`https://placehold.co/20x20.png`} 
+                            alt={mat.name} 
+                            width={20} 
+                            height={20} 
+                            className="rounded-sm mr-2" 
+                            data-ai-hint={mat.imageHint} />
                           {mat.name}
                         </span>
                         <span className="font-mono text-muted-foreground">x {mat.quantity} (You have: {playerMaterials.find(pMat => pMat.name === mat.name)?.quantity || 0})</span>
@@ -150,7 +151,6 @@ export default function CraftingPage() {
           </CardContent>
         </Card>
 
-        {/* Player Inventory / Materials */}
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Your Materials</CardTitle>
@@ -161,7 +161,14 @@ export default function CraftingPage() {
               <ul className="space-y-3">
                 {playerMaterials.map(mat => (
                   <li key={mat.name} className="flex items-center space-x-3 p-2 bg-background rounded-md shadow-sm">
-                    <Image src={`https://placehold.co/40x40.png`} alt={mat.name} width={40} height={40} className="rounded" data-ai-hint={mat.imageHint} />
+                    <ConditionalImage // Use ConditionalImage
+                        src={`https://placehold.co/40x40.png`} 
+                        alt={mat.name} 
+                        width={40} 
+                        height={40} 
+                        className="rounded" 
+                        data-ai-hint={mat.imageHint} 
+                    />
                     <div>
                       <p className="font-semibold text-sm">{mat.name}</p>
                       <p className="text-xs text-muted-foreground">Quantity: {mat.quantity}</p>

@@ -1,8 +1,7 @@
 
 "use client";
 
-import Image from "next/image";
-import React, { useRef } from "react"; // Import useRef
+import React, { useRef } from "react"; 
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Icons } from "@/components/icons";
@@ -11,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useBattleLogic, Orbling as BattleOrbling } from "@/hooks/useBattleLogic"; 
-import { EditableName, EditableNameHandles } from "@/components/ui/editable-name"; // Import EditableNameHandles
+import { EditableName, EditableNameHandles } from "@/components/ui/editable-name";
+import { ConditionalImage } from "@/components/ui/conditional-image"; // Import ConditionalImage
 
 
 // Helper to get role icon, can stay in UI component
@@ -34,7 +34,7 @@ interface OrblingBattleCardProps {
   isTargetable?: boolean;
   isDefeated?: boolean;
   isCurrentActor?: boolean;
-  updateOrblingName: (orblingId: number, newName: string) => void; // Add this prop
+  updateOrblingName: (orblingId: number, newName: string) => void; 
 }
 
 function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefeated, isCurrentActor, updateOrblingName }: OrblingBattleCardProps) {
@@ -48,13 +48,20 @@ function OrblingBattleCard({ orbling, onClick, isSelected, isTargetable, isDefea
   const editableNameRef = useRef<EditableNameHandles>(null);
 
   const handleEditIconClick = (event: React.MouseEvent) => {
-    event.stopPropagation(); // Prevent card's onClick if any
+    event.stopPropagation(); 
     editableNameRef.current?.startEditing();
   };
 
   return (
     <Card className={cardClasses} onClick={isDefeated || !isTargetable ? undefined : onClick}>
-      <Image src={orbling.imageUrl} alt={orbling.name} width={56} height={56} className="rounded-md mr-2 flex-shrink-0" data-ai-hint={orbling.imageHint} />
+      <ConditionalImage // Use ConditionalImage
+        src={orbling.imageUrl} 
+        alt={orbling.name} 
+        width={56} 
+        height={56} 
+        className="rounded-md mr-2 flex-shrink-0" 
+        data-ai-hint={orbling.imageHint} 
+      />
       <div className="flex-grow space-y-1">
         <div className="font-semibold text-sm flex items-center gap-1">
           {getRoleIcon(orbling.role)}
@@ -102,7 +109,7 @@ export default function BattlePage() {
     onAttackClick,
     onTargetSelect,
     currentActorForDisplay,
-    updateOrblingName, // Get this from the hook
+    updateOrblingName, 
   } = useBattleLogic();
   
   const currentActorName = currentActorForDisplay?.name || "Someone";
@@ -143,7 +150,7 @@ export default function BattlePage() {
                   orbling={orbling} 
                   isDefeated={orbling.currentHp <= 0}
                   isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
-                  updateOrblingName={updateOrblingName} // Pass down
+                  updateOrblingName={updateOrblingName} 
                 />
               ))}
             </div>
@@ -177,11 +184,18 @@ export default function BattlePage() {
                     isSelected={selectedTarget?.id === orbling.id && !gameOver}
                     onClick={() => onTargetSelect(orbling)}
                     isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
-                    updateOrblingName={updateOrblingName} // Pass down (though won't be used for enemies)
+                    updateOrblingName={updateOrblingName} 
                 />
               ))}
             </div>
-             <Image src="https://placehold.co/1200x400.png" alt="Battle Arena Background" layout="fill" objectFit="cover" className="opacity-20 -z-10" data-ai-hint="battle arena fantasy" />
+             <ConditionalImage // Use ConditionalImage
+                src="https://placehold.co/1200x400.png" 
+                alt="Battle Arena Background" 
+                fill
+                style={{ objectFit: "cover" }} 
+                className="opacity-20 -z-10" 
+                data-ai-hint="battle arena fantasy" 
+              />
           </div>
           <Separator className="my-6" />
            {gameOver && (

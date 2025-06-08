@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -9,6 +10,7 @@ import { Icons } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { useDebug } from "@/contexts/DebugContext"; // Import useDebug
 
 interface NavItem {
   href: string;
@@ -26,6 +28,7 @@ const navItems: NavItem[] = [
 export function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const { isDebugMode, toggleDebugMode } = useDebug(); // Use the debug context
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -54,7 +57,30 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex flex-1 items-center justify-end space-x-4 md:hidden">
+        {/* Debug Toggle Button - Placed before mobile menu for flex alignment */}
+        <Button 
+            variant="outline" 
+            size="icon" 
+            onClick={toggleDebugMode} 
+            className="ml-auto hidden md:inline-flex mr-2" // ml-auto to push to right, hidden on small screens
+            title={isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)"}
+        >
+            <Icons.Bug className={cn("h-5 w-5", isDebugMode ? "text-destructive animate-pulse" : "text-muted-foreground")} />
+            <span className="sr-only">{isDebugMode ? "Disable Debug Mode" : "Enable Debug Mode"}</span>
+        </Button>
+
+        <div className="flex items-center justify-end md:hidden"> {/* Adjusted md:hidden */}
+          {/* Mobile Debug Toggle Button */}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={toggleDebugMode} 
+            className="mr-2" 
+            title={isDebugMode ? "Disable Debug Mode (Images ON)" : "Enable Debug Mode (Images OFF)"}
+          >
+            <Icons.Bug className={cn("h-5 w-5", isDebugMode ? "text-destructive animate-pulse" : "text-muted-foreground")} />
+            <span className="sr-only">{isDebugMode ? "Disable Debug Mode" : "Enable Debug Mode"}</span>
+          </Button>
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
