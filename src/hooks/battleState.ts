@@ -58,6 +58,7 @@ export interface BattleStateReturnType {
   initialPlayerPartyIdsRef: React.MutableRefObject<number[]>;
   isAutoBattleEnabledRef: React.MutableRefObject<boolean>;
   gameOverRef: React.MutableRefObject<"player_win" | "enemy_win" | null>;
+  loggedTurnStartKeyRef: React.MutableRefObject<string | null>;
 
 
   // Timeout Refs
@@ -74,8 +75,8 @@ export function useBattleState(): BattleStateReturnType {
   const [enemyParty, setEnemyParty] = useState<Orbling[]>([]);
   const [battleLog, setBattleLog] = useState<string[]>([]);
   const [turnQueue, setTurnQueue] = useState<Orbling[]>([]);
-  const [currentTurnIndex, setCurrentTurnIndex] = useState(-1); // Start at -1, first advance makes it 0
-  const [roundCount, setRoundCount] = useState(0); // Start at 0, first advance makes it 1
+  const [currentTurnIndex, setCurrentTurnIndex] = useState(-1); 
+  const [roundCount, setRoundCount] = useState(0); 
   const [gameOver, setGameOver] = useState<"player_win" | "enemy_win" | null>(null);
   const [battleOutcome, setBattleOutcome] = useState<BattleOutcome | null>(null);
 
@@ -87,13 +88,14 @@ export function useBattleState(): BattleStateReturnType {
 
   // Refs
   const currentActorForDisplayRef = useRef<Orbling | null>(null);
-  const isProcessingTurnRef = useRef(false); // Main lock for turn processing
-  const isHandlingActionDelayRef = useRef(false); // Lock for post-action delays (player/enemy)
-  const isAutoProcessingCurrentActorRef = useRef(false); // Lock for auto-battle pre-action delay
+  const isProcessingTurnRef = useRef(false); 
+  const isHandlingActionDelayRef = useRef(false); 
+  const isAutoProcessingCurrentActorRef = useRef(false); 
   const initialBattleSetupDoneRef = useRef(false);
   const initialPlayerPartyIdsRef = useRef<number[]>([]);
   const isAutoBattleEnabledRef = useRef(isAutoBattleEnabled);
   const gameOverRef = useRef(gameOver);
+  const loggedTurnStartKeyRef = useRef<string | null>(null);
 
 
   // Timeout Refs
@@ -111,7 +113,6 @@ export function useBattleState(): BattleStateReturnType {
   }, []);
 
    useEffect(() => {
-    // Cleanup timeouts when the component unmounts or hook is re-evaluated extensively
     return () => clearAllActionTimeouts();
   }, [clearAllActionTimeouts]);
 
@@ -139,6 +140,7 @@ export function useBattleState(): BattleStateReturnType {
     initialPlayerPartyIdsRef,
     isAutoBattleEnabledRef,
     gameOverRef,
+    loggedTurnStartKeyRef,
 
     playerActionTimeoutRef,
     enemyActionTimeoutRef,
