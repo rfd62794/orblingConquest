@@ -1,69 +1,53 @@
+
 // src/services/AIControllerService.ts
-import { useBattleStateStore, type Orbling } from '../services/BattleStateService';
-import { ActionExecutionService } from '../services/ActionExecutionService'; // Assuming this exists
-import { SkillExecutionService } from '../services/SkillExecutionService'; // Assuming this exists
-// Orbling type is already imported from BattleStateService
+import type { Orbling, BattleStateActions, BattleState } from './BattleStateService';
+import type { ActionExecutionService } from './ActionExecutionService';
 
 /**
  * Service responsible for determining and executing actions for AI-controlled combatants.
- * This includes enemy NPCs and potentially player Orblings in auto-battle.
  */
 export class AIControllerService {
   private actionExecutionService: ActionExecutionService;
-  private skillExecutionService: SkillExecutionService;
+  private getBattleState: () => BattleState;
+  private battleActions: BattleStateActions;
+
 
   constructor(
     actionExecutionService: ActionExecutionService,
-    skillExecutionService: SkillExecutionService
+    getBattleState: () => BattleState,
+    battleActions: BattleStateActions
   ) {
     this.actionExecutionService = actionExecutionService;
-    this.skillExecutionService = skillExecutionService;
+    this.getBattleState = getBattleState;
+    this.battleActions = battleActions;
   }
 
   /**
-   * Determines the action for a given combatant and executes it.
-   * This is a placeholder and will contain AI logic later.
-   * @param combatant The orbling whose turn it is.
+   * Determines the action for a given AI-controlled combatant and executes it.
+   * This service decides *what* action to take and *who* to target.
+   * The actual execution (damage, state update) is delegated to ActionExecutionService.
+   * Turn advancement and delays are handled by the calling orchestrator (useBattleLogic).
+   * @param actor The AI-controlled orbling whose turn it is.
+   * @param currentFullPlayerParty The current state of the player's party in battle.
+   * @param currentFullEnemyParty The current state of the enemy's party in battle.
    */
-  determineAndExecuteAction(combatant: Orbling): void {
-    const battleState = useBattleStateStore.getState();
-    const isPlayer = combatant.isPlayer;
+  processAITurn(actor: Orbling, currentFullPlayerParty: Orbling[], currentFullEnemyParty: Orbling[]): void {
+    if (actor.currentHp <= 0) {
+      this.battleActions.addLogMessage(`${actor.name} is defeated and cannot act.`);
+      return;
+    }
 
-    console.log(`AIControllerService: Determining action for ${combatant.name}`);
-
-    // Basic AI logic placeholder:
-    // If enemy, target a random living player orbling.
-    // If player in auto-battle, target a random living enemy orbling.
-    // Use basic attack for now.
-
-    const targetParty = isPlayer ? battleState.enemyParty : battleState.playerParty;
+    const targetParty = actor.isPlayer ? currentFullEnemyParty : currentFullPlayerParty;
     const livingTargets = targetParty.filter(o => o.currentHp > 0);
 
     if (livingTargets.length > 0) {
+      // Basic AI: Attack a random living opponent
       const randomTarget = livingTargets[Math.floor(Math.random() * livingTargets.length)];
-
-      console.log(`AIControllerService: ${combatant.name} is targeting ${randomTarget.name}`);
-
-      // Placeholder for executing action (e.g., basic attack)
-      // This will be replaced with actual logic to choose between basic attack and skills
-      // Assuming actionExecutionService has a method like performAttackLogic
-      this.actionExecutionService.performAttackLogic(combatant, randomTarget);
-
+      this.battleActions.addLogMessage(`${actor.name} (AI) targets ${randomTarget.name}.`);
+      this.actionExecutionService.performAttackLogic(actor, randomTarget);
     } else {
-      console.log(`AIControllerService: No living targets found for ${combatant.name}.`);
-      // Handle cases where no targets are available (e.g., end turn, wait)
+      this.battleActions.addLogMessage(`${actor.name} (AI) has no living targets.`);
+      // AI might choose to use a self-buff or other non-targeted skill here in the future
     }
-
-    // TODO: Implement more sophisticated AI logic:
-    // - Choose between basic attack and skills
-    // - Select targets based on criteria (lowest HP, specific roles, etc.)
-    // - Consider status effects, cooldowns, MP costs
-    // - Handle auto-battle logic for player orblings
   }
-
-  // TODO: Add other helper methods for AI decision making if needed
 }
-
-// Note: In a real application, you might instantiate this service
-// and pass it dependencies (ActionExecutionService, SkillExecutionService)
-// in a higher-level orchestration layer (like the main battle hook or service).
