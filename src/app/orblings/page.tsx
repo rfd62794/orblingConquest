@@ -7,24 +7,24 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, Zap, HeartHandshake, CheckCircle, XCircle, BedDouble } from "lucide-react"; // Added BedDouble for Rest
+import { Users, Zap, HeartHandshake, CheckCircle, XCircle, BedDouble } from "lucide-react";
 import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useGameData } from "@/contexts/GameDataContext";
 import { EditableName } from "@/components/ui/editable-name";
-import { ConditionalImage } from "@/components/ui/conditional-image";
+import { OrblingDisplay } from "@/components/orbling/OrblingDisplay"; // New import
 
 const getRoleIcon = (role: string) => {
-  const orblingRole = role.split(" ")[0]; // Handles "Basic Orbling"
+  const orblingRole = role.split(" ")[0]; 
   switch (orblingRole) {
     case "Knight": return <Icons.Knight className="h-4 w-4 inline-block mr-1" />;
     case "Warrior": return <Icons.Warrior className="h-4 w-4 inline-block mr-1" />;
     case "Archer": return <Icons.Archer className="h-4 w-4 inline-block mr-1" />;
     case "Mage": return <Icons.Mage className="h-4 w-4 inline-block mr-1" />;
     case "Cleric": return <Icons.Cleric className="h-4 w-4 inline-block mr-1" />;
-    case "Basic": return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; // For "Basic Orbling"
-    default: return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; // Fallback
+    case "Basic": return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; 
+    default: return <Icons.Orblings className="h-4 w-4 inline-block mr-1" />; 
   }
 };
 
@@ -63,14 +63,8 @@ export default function OrblingsPage() {
             <CardContent className="grid md:grid-cols-3 gap-4">
               {activeParty.length > 0 ? activeParty.map(orbling => (
                 <Card key={orbling.id} className="overflow-hidden flex flex-col">
-                  <div className="relative h-40 w-full">
-                    <ConditionalImage
-                      src={orbling.imageUrl}
-                      alt={orbling.name}
-                      fill
-                      style={{ objectFit: "cover" }}
-                      data-ai-hint={orbling.imageHint}
-                    />
+                  <div className="relative h-40 w-full bg-muted/30 flex items-center justify-center p-2">
+                    <OrblingDisplay orbling={orbling} width={150} height={150} iconSize="25%" />
                   </div>
                   <CardHeader>
                     <CardTitle className="font-headline flex items-center">
@@ -105,12 +99,12 @@ export default function OrblingsPage() {
                     </div>
                     <Separator className="my-1" />
                     <div className="space-y-0.5">
-                       <span>XP: {orbling.xp}/100</span> {/* Assuming 100 XP for next level for display */}
+                       <span>XP: {orbling.xp}/100</span>
                        <Progress value={(orbling.xp / 100) * 100} className="h-2" />
                     </div>
                     <div className="space-y-0.5">
                        <span>RP: {orbling.rp}</span>
-                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming 50 RP for some milestone */}
+                       <Progress value={(orbling.rp / 50) * 100} className="h-2" />
                     </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
@@ -182,14 +176,8 @@ export default function OrblingsPage() {
                   key={orbling.id}
                   className={`overflow-hidden text-center flex flex-col ${orbling.isActivePartyMember ? 'border-primary ring-2 ring-primary' : ''}`}
                 >
-                   <div className="relative h-32 w-full">
-                    <ConditionalImage
-                      src={orbling.imageUrl}
-                      alt={orbling.name}
-                      fill
-                      style={{ objectFit: "cover" }}
-                      data-ai-hint={orbling.imageHint}
-                    />
+                   <div className="relative h-32 w-full bg-muted/30 flex items-center justify-center p-1">
+                    <OrblingDisplay orbling={orbling} width={100} height={100} iconSize="25%" />
                      {orbling.isActivePartyMember && (
                         <Badge className="absolute top-2 right-2 bg-primary/80 backdrop-blur-sm text-primary-foreground">Active</Badge>
                      )}
@@ -236,4 +224,3 @@ export default function OrblingsPage() {
     </div>
   );
 }
-

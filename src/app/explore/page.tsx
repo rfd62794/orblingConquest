@@ -4,20 +4,18 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Icons } from "@/components/icons";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { useBattleLogic, Orbling as BattleOrbling } from "@/hooks/useBattleLogic";
-import { ConditionalImage } from "@/components/ui/conditional-image";
+import { useBattleLogic, Orbling as BattleOrblingHook } from "@/hooks/useBattleLogic";
+import { ConditionalImage } from "@/components/ui/conditional-image"; // Keep for background
 import { useGameData } from "@/contexts/GameDataContext";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Terminal } from "lucide-react";
 import { OrblingBattleCard } from "@/components/battle/OrblingBattleCard";
-
 
 export default function ExplorePage() {
   const { gameData, isGameLoaded, saveGame } = useGameData();
@@ -90,7 +88,6 @@ export default function ExplorePage() {
     }
   }, [gameOver, toast, saveGame]);
 
-
   const currentActorName = currentActorForDisplay?.name || "Someone";
 
   if (!isGameLoaded && !isActivelyExploring) {
@@ -140,9 +137,9 @@ export default function ExplorePage() {
               <p className="text-sm text-muted-foreground">You need to select an active party in the Orbling Sanctuary first!</p>
             )}
           </CardContent>
-          <CardContent> {/* Changed from CardFooter to CardContent to avoid potential CSS conflicts if CardFooter has specific styling */}
+           <CardFooter>
             <p className="text-xs text-muted-foreground mx-auto">Ensure your active party is set and healthy before exploring.</p>
-          </CardContent>
+          </CardFooter>
         </Card>
         <section className="mt-12">
           <h3 className="font-headline text-2xl font-semibold mb-4 text-center md:text-left">Exploration Tips</h3>
@@ -182,6 +179,7 @@ export default function ExplorePage() {
         </CardHeader>
         <CardContent className="p-4">
           <div className="relative min-h-[300px] bg-background border-2 border-dashed border-border rounded-lg p-4 overflow-hidden">
+            {/* This new div is the flex container for player/enemy columns */}
             <div className="flex justify-between items-start h-full w-full">
               {/* Player Party */}
               <div className="flex flex-col gap-2 sm:gap-3 z-10">
@@ -211,9 +209,8 @@ export default function ExplorePage() {
                   />
                 ))}
               </div>
-            </div>
+            </div> {/* End of new flex container */}
 
-            {/* Turn Order Display - Absolutely positioned */}
             {!gameOver && turnQueue.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
                 <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
@@ -234,8 +231,6 @@ export default function ExplorePage() {
                 </div>
               </div>
             )}
-
-            {/* Background Image - Absolutely positioned */}
             <ConditionalImage
               src="https://placehold.co/1200x400.png"
               alt="Battle Arena Background"
