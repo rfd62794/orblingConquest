@@ -25,7 +25,7 @@ export interface PlayerOrbling {
   stats: PlayerOrblingStats; // Base/Max stats for current level/role
   currentHp: number;
   currentMp: number;
-  roleCore: string;
+  roleCore: string; // e.g., "Knight Core", "Warrior Core"
   growthPotentials: { [key: string]: string };
   isActivePartyMember: boolean;
 }
@@ -88,44 +88,44 @@ const STAT_GAINS_PER_LEVEL_BY_ROLE: Record<string, Partial<PlayerOrblingStats>> 
 
 const initialPlayerOrblings: PlayerOrbling[] = [
   {
-    id: 1, name: "Valiant", role: "Knight", level: 5, xp: 0, rp: 5,
+    id: 1, name: "Valiant", role: "Knight", level: 5, xp: 0, rp: 10, // Adjusted RP
     stats: { hp: 120, mp: 30, atk: 25, def: 45, matk: 10, mdef: 25, spd: 15 },
     currentHp: 120, currentMp: 30,
     roleCore: "Knight Core", growthPotentials: { hp: "High", def: "High", atk: "Average"},
     isActivePartyMember: true,
   },
   {
-    id: 2, name: "Fury", role: "Warrior", level: 5, xp: 0, rp: 5,
+    id: 2, name: "Fury", role: "Warrior", level: 5, xp: 0, rp: 7, // Adjusted RP
     stats: { hp: 100, mp: 20, atk: 50, def: 30, matk: 5, mdef: 15, spd: 25 },
     currentHp: 100, currentMp: 20,
     roleCore: "Warrior Core", growthPotentials: { atk: "High", hp: "Average", spd: "Average"},
     isActivePartyMember: true,
   },
   {
-    id: 3, name: "Hawkeye", role: "Archer", level: 5, xp: 0, rp: 5,
+    id: 3, name: "Hawkeye", role: "Archer", level: 5, xp: 0, rp: 3, // Adjusted RP
     stats: { hp: 80, mp: 40, atk: 35, def: 20, matk: 20, mdef: 20, spd: 40 },
     currentHp: 80, currentMp: 40,
     roleCore: "Archer Core", growthPotentials: { spd: "High", atk: "Average", mp: "Average"},
     isActivePartyMember: true,
   },
   {
-    id: 4, name: "Mystico", role: "Mage", level: 5, xp: 0, rp: 5,
+    id: 4, name: "Mystico", role: "Mage", level: 5, xp: 0, rp: 12, // Adjusted RP
     stats: { hp: 70, mp: 80, atk: 10, def: 15, matk: 45, mdef: 35, spd: 20 },
     currentHp: 70, currentMp: 80,
     roleCore: "Mage Core", growthPotentials: { matk: "High", mp: "High", mdef: "Average"},
     isActivePartyMember: false,
   },
   {
-    id: 5, name: "Serene", role: "Cleric", level: 5, xp: 0, rp: 5,
+    id: 5, name: "Serene", role: "Cleric", level: 5, xp: 0, rp: 0, // Adjusted RP
     stats: { hp: 90, mp: 70, atk: 15, def: 25, matk: 25, mdef: 40, spd: 18 },
     currentHp: 90, currentMp: 70,
     roleCore: "Cleric Core", growthPotentials: { mdef: "High", mp: "Average", hp: "Average"},
     isActivePartyMember: false,
   },
   {
-    id: 6, name: "Sparky", role: "Basic Orbling", level: 5, xp: 0, rp: 2,
-    stats: { hp: 90, mp: 40, atk: 30, def: 30, matk: 30, mdef: 30, spd: 30 },
-    currentHp: 90, currentMp: 40,
+    id: 6, name: "Sparky", role: "Basic Orbling", level: 3, xp: 0, rp: 1, // Adjusted RP & Level
+    stats: { hp: 70, mp: 30, atk: 20, def: 20, matk: 20, mdef: 20, spd: 20 }, // Adjusted stats for L3
+    currentHp: 70, currentMp: 30,
     roleCore: "Basic Core", growthPotentials: { hp: "Average", mp: "Average", atk: "Average", def: "Average", matk: "Average", mdef: "Average", spd: "Average"},
     isActivePartyMember: false,
   },
@@ -178,13 +178,18 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       const savedDataString = localStorage.getItem(GAME_DATA_STORAGE_KEY);
       if (savedDataString) {
         const savedData: GameData = JSON.parse(savedDataString);
+        // Ensure all core fields exist, especially roleCore which is new for skills
         if (savedData.playerOrblings &&
-            savedData.playerOrblings.every(o => 'currentHp' in o && 'currentMp' in o && 'xp' in o && 'level' in o && !('imageUrl' in o) && !('imageHint' in o)) &&
+            savedData.playerOrblings.every(o => 
+                'currentHp' in o && 'currentMp' in o && 
+                'xp' in o && 'level' in o && 'rp' in o && 
+                'roleCore' in o && // Check for roleCore
+                !('imageUrl' in o) && !('imageHint' in o)) && 
             savedData.playerMaterials) {
           setGameData(savedData);
           toast({ title: "Game Loaded", description: "Your progress has been restored." });
         } else {
-          console.warn("Saved data format mismatch, corruption, or missing new fields (xp/level). Resetting to initial data.");
+          console.warn("Saved data format mismatch, corruption, or missing new fields (xp/level/rp/roleCore). Resetting to initial data.");
           const freshInitialData = {
             ...initialGameData,
             playerOrblings: initialGameData.playerOrblings.map(o => ({...o}))
@@ -217,8 +222,8 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     setGameData(freshInitialData);
     localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(freshInitialData));
     toast({ title: "Game Reset", description: "Your progress has been reset to default." });
-    setIsGameLoaded(false); // Trigger a reload sequence
-    loadGame(); // Reload to ensure clean state
+    setIsGameLoaded(false); 
+    loadGame(); 
   }, [toast, loadGame]);
 
   const updateOrblingName = useCallback((orblingId: number, newName: string) => {
@@ -284,14 +289,13 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         }
         success = true;
         const updatedMaterials = [...prevData.playerMaterials];
-        if (newQuantity === 0 && quantityChange < 0) { // Remove if quantity becomes 0
+        if (newQuantity === 0 && quantityChange < 0) { 
             updatedMaterials.splice(materialIndex, 1);
         } else {
             updatedMaterials[materialIndex] = { ...updatedMaterials[materialIndex], quantity: newQuantity };
         }
         return { ...prevData, playerMaterials: updatedMaterials };
       }
-      // If material not found and quantityChange is not positive (e.g. trying to remove non-existent)
       if(quantityChange < 0) {
           toast({ title: "Material Not Found", description: `Cannot remove ${materialName}, not in inventory.`, variant: "destructive" });
       }
@@ -327,68 +331,64 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       })),
     }));
     toast({ title: "Party Rested", description: "All Orblings have been restored to full health and mana." });
-    saveGame(); // Save after resting
+    saveGame(); 
   }, [toast, saveGame]);
 
   const awardBattleRewards = useCallback((rewardsInput: Array<{ orblingId: number; xpGained: number; rpGained: number }>): LevelUpResult[] => {
-    const currentGlobalOrblings = gameData.playerOrblings;
+    let newPlayerOrblingsState = [...gameData.playerOrblings];
     const results: LevelUpResult[] = [];
     let gameHasChanged = false;
 
-    const newPlayerOrblingsState = currentGlobalOrblings.map(orbling => {
+    for (const orbling of newPlayerOrblingsState) {
       const rewardInfo = rewardsInput.find(r => r.orblingId === orbling.id);
       if (!rewardInfo) {
-        return orbling; // No changes for this orbling
+        continue; // No rewards for this orbling this time
       }
 
       if (!gameHasChanged) gameHasChanged = true;
       
-      let updatedOrbling = { ...orbling };
-      const oldLevel = updatedOrbling.level; 
-
-      updatedOrbling.xp += rewardInfo.xpGained;
-      updatedOrbling.rp += rewardInfo.rpGained;
+      const oldLevel = orbling.level; 
+      orbling.xp += rewardInfo.xpGained;
+      orbling.rp += rewardInfo.rpGained;
       let didLevelUpThisCycle = false;
 
-      while (updatedOrbling.xp >= XP_TO_LEVEL_UP) {
+      while (orbling.xp >= XP_TO_LEVEL_UP) {
         didLevelUpThisCycle = true;
-        updatedOrbling.level++;
-        updatedOrbling.xp -= XP_TO_LEVEL_UP;
-        const statGains = STAT_GAINS_PER_LEVEL_BY_ROLE[updatedOrbling.role] || STAT_GAINS_PER_LEVEL_BY_ROLE["Basic Orbling"];
-        const newStatsForLevelUp = { ...updatedOrbling.stats };
+        orbling.level++;
+        orbling.xp -= XP_TO_LEVEL_UP;
+        const statGains = STAT_GAINS_PER_LEVEL_BY_ROLE[orbling.role] || STAT_GAINS_PER_LEVEL_BY_ROLE["Basic Orbling"];
+        const newStatsForLevelUp = { ...orbling.stats };
         for (const statKey in statGains) {
           const key = statKey as keyof PlayerOrblingStats;
           newStatsForLevelUp[key] = (newStatsForLevelUp[key] || 0) + (statGains[key] || 0);
         }
-        updatedOrbling.stats = newStatsForLevelUp;
-        updatedOrbling.currentHp = newStatsForLevelUp.hp; // Restore HP on level up
-        updatedOrbling.currentMp = newStatsForLevelUp.mp; // Restore MP on level up
+        orbling.stats = newStatsForLevelUp;
+        orbling.currentHp = newStatsForLevelUp.hp; 
+        orbling.currentMp = newStatsForLevelUp.mp; 
       }
 
       if (didLevelUpThisCycle) {
         toast({
-          id: `levelup-${updatedOrbling.id}-${updatedOrbling.level}`, // Unique toast ID per level up event
+          id: `levelup-${orbling.id}-${Date.now()}`, // More unique toast ID
           title: "Level Up!",
-          description: `${updatedOrbling.name} grew to Level ${updatedOrbling.level}!`,
+          description: `${orbling.name} grew to Level ${orbling.level}!`,
         });
       }
       
       results.push({
-        id: updatedOrbling.id,
-        name: updatedOrbling.name,
+        id: orbling.id,
+        name: orbling.name,
         oldLevel: oldLevel,
-        newLevel: updatedOrbling.level,
+        newLevel: orbling.level,
         didLevelUp: didLevelUpThisCycle,
-        newStats: updatedOrbling.stats,
+        newStats: orbling.stats,
         xpGained: rewardInfo.xpGained,
         rpGained: rewardInfo.rpGained,
       });
-      
-      return updatedOrbling;
-    });
+    }
 
     if (gameHasChanged) {
-      setGameData(prevData => ({ // Use functional update for setGameData
+      setGameData(prevData => ({ 
         ...prevData,
         playerOrblings: newPlayerOrblingsState,
       }));
@@ -396,7 +396,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     }
     
     return results;
-  }, [gameData.playerOrblings, toast, saveGame]); // gameData.playerOrblings is a dependency to get the latest state
+  }, [gameData.playerOrblings, toast, saveGame]); 
 
 
   return (

@@ -2,25 +2,98 @@
 "use client";
 
 import Link from "next/link";
+import React, { useState } from "react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, Zap, HeartHandshake, CheckCircle, XCircle, BedDouble } from "lucide-react";
-import { Icons, getRoleIconComponent } from "@/components/icons"; // Updated import
+import { Users, Zap, HeartHandshake, CheckCircle, XCircle, BedDouble, ShieldCheckIcon, ScrollText } from "lucide-react";
+import { Icons, getRoleIconComponent } from "@/components/icons"; 
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useGameData } from "@/contexts/GameDataContext";
+import { useGameData, type PlayerOrbling } from "@/contexts/GameDataContext";
 import { EditableName } from "@/components/ui/editable-name";
 import { OrblingDisplay } from "@/components/orbling/OrblingDisplay";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { ROLE_CORE_DATA, type RoleCoreData, type Skill } from "@/data/roleCoreData";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+interface SkillDetailsModalProps {
+  orbling: PlayerOrbling | null;
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const SkillDetailsModal: React.FC<SkillDetailsModalProps> = ({ orbling, isOpen, onClose }) => {
+  if (!orbling) return null;
+
+  const roleCoreInfo = ROLE_CORE_DATA.find(core => core.id === orbling.roleCore.toLowerCase().replace(/\s+/g, '_')) || 
+                       ROLE_CORE_DATA.find(core => core.roleProvided === orbling.role) ||
+                       ROLE_CORE_DATA.find(core => core.id === "basic_core");
+
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[525px]">
+        <DialogHeader>
+          <DialogTitle className="font-headline flex items-center">
+            <OrblingDisplay orbling={orbling} width={32} height={32} iconSize="60%" className="mr-2" />
+            {orbling.name} - Skills ({roleCoreInfo?.name || orbling.roleCore})
+          </DialogTitle>
+          <DialogDescription>
+            Role: {orbling.role} | Level: {orbling.level} | Current RP: {orbling.rp}
+          </DialogDescription>
+        </DialogHeader>
+        <ScrollArea className="h-[300px] pr-4">
+          {roleCoreInfo && roleCoreInfo.skills.length > 0 ? (
+            <ul className="space-y-3">
+              {roleCoreInfo.skills.map(skill => {
+                const isUnlocked = orbling.rp >= skill.rpRequired;
+                const SkillIcon = skill.type === 'Passive' ? Icons.SkillPassive : Icons.SkillActive;
+                return (
+                  <li key={skill.name} className={`p-3 rounded-md border ${isUnlocked ? 'border-primary/50 bg-primary/5' : 'border-muted bg-muted/30 opacity-70'}`}>
+                    <div className="flex justify-between items-center mb-1">
+                      <h4 className="font-semibold flex items-center">
+                        <SkillIcon className="h-4 w-4 mr-2 text-primary" />
+                        {skill.name}
+                      </h4>
+                      <Badge variant={isUnlocked ? "default" : "outline"}>
+                        {isUnlocked ? "Unlocked" : `Locked (Needs ${skill.rpRequired} RP)`}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{skill.description}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-4">No skills defined for this Role Core yet.</p>
+          )}
+        </ScrollArea>
+        <DialogFooter>
+          <Button onClick={onClose} variant="outline">Close</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 
 export default function OrblingsPage() {
   const { gameData, updateOrblingName, toggleActivePartyMember, isGameLoaded, restAllOrblings } = useGameData();
   const { playerOrblings } = gameData;
 
+  const [selectedOrblingForSkills, setSelectedOrblingForSkills] = useState<PlayerOrbling | null>(null);
+  const [isSkillModalOpen, setIsSkillModalOpen] = useState(false);
+
   const activeParty = playerOrblings.filter(orbling => orbling.isActivePartyMember);
   const activePartyCount = activeParty.length;
+
+  const handleViewSkills = (orbling: PlayerOrbling) => {
+    setSelectedOrblingForSkills(orbling);
+    setIsSkillModalOpen(true);
+  };
 
   if (!isGameLoaded) {
     return <div className="container mx-auto p-8 text-center">Loading Orbling data...</div>;
@@ -88,12 +161,13 @@ export default function OrblingsPage() {
                     </div>
                     <Separator className="my-1" />
                     <div className="space-y-0.5">
-                       <span>XP: {orbling.xp}/100</span>
+                       <span>XP: {orbling.xp}/100</span> {/* Assuming 100 XP to level, adjust as needed */}
                        <Progress value={(orbling.xp / 100) * 100} className="h-2" />
                     </div>
                     <div className="space-y-0.5">
                        <span>RP: {orbling.rp}</span>
-                       <Progress value={(orbling.rp / 50) * 100} className="h-2" />
+                       {/* Max RP for progress bar is arbitrary, can be based on max RP for current core */}
+                       <Progress value={(orbling.rp / (ROLE_CORE_DATA.find(rc => rc.id === orbling.roleCore.toLowerCase().replace(/\s+/g, '_'))?.skills.slice(-1)[0]?.rpRequired || 50)) * 100} className="h-2" />
                     </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
@@ -104,7 +178,9 @@ export default function OrblingsPage() {
                     </ul>
                   </CardContent>
                   <CardFooter>
-                    <Button variant="outline" size="sm" className="w-full">View Details / Skills</Button>
+                    <Button variant="outline" size="sm" className="w-full" onClick={() => handleViewSkills(orbling)}>
+                       <ScrollText className="mr-2 h-4 w-4" /> View Details / Skills
+                    </Button>
                   </CardFooter>
                 </Card>
               )}) : (
@@ -125,8 +201,8 @@ export default function OrblingsPage() {
             <CardContent className="text-center space-y-6">
               <div className="p-6 border rounded-lg bg-muted/30">
                 <Zap className="mx-auto h-12 w-12 text-primary mb-3" />
-                <p className="text-muted-foreground mb-3">Skill tree progression and assigning RP will be managed here. View stat gains upon leveling up.</p>
-                <Button>Access Skill Trees (Placeholder)</Button>
+                <p className="text-muted-foreground mb-3">View Orbling skill trees and unlocked abilities on the Party tab by clicking "View Details / Skills".</p>
+                 <Button disabled>Access Global Skill Tree Overview (Placeholder)</Button>
               </div>
               <div className="p-6 border rounded-lg bg-muted/30">
                 <BedDouble className="mx-auto h-12 w-12 text-green-500 mb-3" />
@@ -148,7 +224,7 @@ export default function OrblingsPage() {
             <CardContent className="text-center">
               <HeartHandshake className="mx-auto h-16 w-16 text-accent mb-4" />
               <p className="text-muted-foreground">Select two parent Orblings. The Synthesis Lab interface will clearly display inherited stats, growth potential, and potential inherited RP before confirmation.</p>
-              <Button variant="secondary" className="mt-6">Initiate Synthesis (Placeholder)</Button>
+              <Button variant="secondary" className="mt-6" disabled>Initiate Synthesis (Placeholder)</Button>
             </CardContent>
           </Card>
         </TabsContent>
@@ -186,7 +262,15 @@ export default function OrblingsPage() {
                      <CardDescription className="text-xs">Lvl {orbling.level} {orbling.role} | HP: {orbling.currentHp}/{orbling.stats.hp}</CardDescription>
                      <Badge variant="outline" className="text-xs mt-1">{orbling.roleCore}</Badge>
                   </CardHeader>
-                  <CardFooter className="p-2 mt-auto">
+                  <CardFooter className="p-2 mt-auto flex flex-col space-y-1">
+                     <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full text-xs"
+                        onClick={() => handleViewSkills(orbling)}
+                      >
+                        <ScrollText className="mr-1 h-3 w-3" /> Skills
+                      </Button>
                     <Button
                       variant={orbling.isActivePartyMember ? "outline" : "default"}
                       size="sm"
@@ -195,8 +279,8 @@ export default function OrblingsPage() {
                       disabled={!orbling.isActivePartyMember && activePartyCount >= 3}
                     >
                       {orbling.isActivePartyMember ?
-                        <><XCircle className="mr-2 h-4 w-4" />Remove from Active</> :
-                        <><CheckCircle className="mr-2 h-4 w-4" />Add to Active</>
+                        <><XCircle className="mr-2 h-4 w-4" />Remove</> : 
+                        <><CheckCircle className="mr-2 h-4 w-4" />Add</>
                       }
                     </Button>
                   </CardFooter>
@@ -212,6 +296,11 @@ export default function OrblingsPage() {
           </Card>
         </TabsContent>
       </Tabs>
+      <SkillDetailsModal
+        orbling={selectedOrblingForSkills}
+        isOpen={isSkillModalOpen}
+        onClose={() => setIsSkillModalOpen(false)}
+      />
     </div>
   );
 }
