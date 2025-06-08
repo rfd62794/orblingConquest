@@ -43,7 +43,7 @@ export default function ExplorePage() {
     isAutoBattleEnabled,
     toggleAutoBattle,
     isProcessingTurn,
-    isBattleReady,
+    isBattleReady, // This is from useBattleLogic, specific to battle phase readiness
   } = useBattleLogic();
 
   const [isActivelyExploring, setIsActivelyExploring] = useState(false);
@@ -55,6 +55,16 @@ export default function ExplorePage() {
   const hasAnyHealthyOrblingInActiveParty = activePartyFromContext.some(o => o.currentHp > 0);
 
   const handleStartExploring = () => {
+    // console.log("[ExplorePage] handleStartExploring triggered.");
+    // console.log("[ExplorePage] isGameLoaded:", isGameLoaded);
+    // console.log("[ExplorePage] activePartyFromContext.length:", activePartyFromContext.length);
+    // console.log("[ExplorePage] isTeamWiped:", isTeamWiped);
+    // console.log("[ExplorePage] hasAnyHealthyOrblingInActiveParty:", hasAnyHealthyOrblingInActiveParty);
+    // activePartyFromContext.forEach(o => {
+    //   console.log(`[ExplorePage] Orbling ${o.name} (ID: ${o.id}): HP = ${o.currentHp}/${o.stats.hp}, Active = ${o.isActivePartyMember}`);
+    // });
+
+
     if (!isGameLoaded) {
       toast({ title: "Game Not Ready", description: "Game data is still loading. Please wait a moment.", variant: "destructive" });
       return;
@@ -71,13 +81,17 @@ export default function ExplorePage() {
       toast({ title: "Party Exhausted", description: "All active Orblings have 0 HP. Rest them before exploring.", variant: "destructive" });
       return;
     }
-
+    // console.log("[ExplorePage] All pre-checks passed. Calling initializeBattle().");
     setPostBattleMessage(null);
     const battleInitializedSuccessfully = initializeBattle();
+    // console.log("[ExplorePage] initializeBattle() returned:", battleInitializedSuccessfully);
+
 
     if (battleInitializedSuccessfully) {
+      // console.log("[ExplorePage] Battle initialized successfully. Setting isActivelyExploring to true.");
       setIsActivelyExploring(true);
     } else {
+      // console.log("[ExplorePage] Battle initialization failed. Showing toast.");
       toast({ title: "Exploration Failed", description: "Could not start exploration. Ensure party is healthy and selected.", variant: "destructive" });
       setIsActivelyExploring(false);
     }
@@ -128,18 +142,19 @@ export default function ExplorePage() {
   }, [gameOver, battleOutcome, toast]);
 
   const currentActorName = currentActorForDisplay?.name || "Someone";
-  
+
   const currentAreaName = currentAreaWins < 10 ? "The Glade - Initial Outskirts" : "The Glade - Deeper Wilds";
-  const progressText = currentAreaWins < 10 
+  const progressText = currentAreaWins < 10
     ? `Progress: ${currentAreaWins} / 10 wins to unlock Deeper Wilds.`
     : "Deeper Wilds unlocked! Facing tougher challenges.";
 
 
-  if (!isBattleReady && !isActivelyExploring) { 
-    return <div className="container mx-auto p-8 text-center">Loading exploration data...</div>;
-  }
-
+  // Logic for rendering pre-battle or battle UI
   if (!isActivelyExploring) {
+    // Pre-battle screen ("Expedition Nexus")
+    if (!isGameLoaded) { // Use isGameLoaded from GameDataContext for this screen's loading state
+      return <div className="container mx-auto p-8 text-center">Loading exploration data...</div>;
+    }
     return (
       <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
         <PageHeader
@@ -204,7 +219,12 @@ export default function ExplorePage() {
       </div>
     );
   }
-  
+
+  // Battle screen logic (isActivelyExploring is true)
+  if (!isBattleReady) { // Use isBattleReady from useBattleLogic for the battle screen loading state
+    return <div className="container mx-auto p-8 text-center">Loading battle...</div>;
+  }
+
   let actionCardDescription = "Select an action.";
   if (gameOver) {
     actionCardDescription = gameOver === "player_win" ? "Battle Won! View results at the Nexus." : "You were defeated. Better luck next time!";
@@ -325,7 +345,7 @@ export default function ExplorePage() {
               src="https://placehold.co/1200x400.png"
               alt="Battle Arena Background"
               fill
-              sizes="100vw" 
+              sizes="100vw"
               style={{ objectFit: "cover" }}
               className="opacity-20 -z-10"
               data-ai-hint="battle arena fantasy"
@@ -387,3 +407,4 @@ export default function ExplorePage() {
     </div>
   );
 }
+    
