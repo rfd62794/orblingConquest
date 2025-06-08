@@ -1,6 +1,6 @@
 
 import type { LucideProps } from 'lucide-react';
-import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3, Bug, Save, UploadCloud, RotateCcw, Download } from 'lucide-react';
+import { Gamepad2, Swords, PawPrint, Hammer, LayoutGrid, HomeIcon as Home, ShieldCheck, Target, Sparkles, HeartPulse, Edit3, Bug, Save, UploadCloud, RotateCcw, Download, BookOpenText } from 'lucide-react';
 
 export const Icons = {
   Logo: (props: LucideProps) => <Gamepad2 {...props} />,
@@ -20,6 +20,7 @@ export const Icons = {
   LoadGame: UploadCloud,
   ResetGame: RotateCcw,
   Download: Download,
+  Story: BookOpenText,
 };
 
 export const getRoleIconComponent = (role: string): React.ElementType => {

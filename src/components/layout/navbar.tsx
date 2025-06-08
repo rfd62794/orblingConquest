@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useDebug } from "@/contexts/DebugContext";
-import { useGameData } from "@/contexts/GameDataContext"; 
+import { useGameData } from "@/contexts/GameDataContext";
 import { downloadBaseOrblingAsPng } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -31,9 +31,10 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/", title: "Home", icon: Icons.Dashboard },
-  { href: "/explore", title: "Explore", icon: Icons.Battle }, 
+  { href: "/explore", title: "Explore", icon: Icons.Battle },
   { href: "/orblings", title: "Orblings", icon: Icons.Orblings },
   { href: "/crafting", title: "Crafting", icon: Icons.Crafting },
+  { href: "/story", title: "Story", icon: Icons.Story },
 ];
 
 export function Navbar() {
@@ -51,8 +52,6 @@ export function Navbar() {
       await downloadBaseOrblingAsPng('base_orbling.png', 256, 256);
     } catch (error) {
       console.error("Download image failed in navbar:", error);
-      // User might see an alert from downloadBaseOrblingAsPng already
-      // Optionally, show a toast here for a more integrated UX
     }
   };
 
@@ -179,7 +178,7 @@ export function Navbar() {
                 <div className="px-3 py-2">
                     {renderDebugToggle(debugToggleIdMobile)}
                 </div>
-                <div className="px-1 py-1"> 
+                <div className="px-1 py-1">
                  {renderGameActions(true)}
                 </div>
               </nav>
