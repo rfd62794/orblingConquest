@@ -1,16 +1,17 @@
 
 "use client";
 
+import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Users, Zap, HeartHandshake, CheckCircle, XCircle } from "lucide-react";
+import { Users, Zap, HeartHandshake, CheckCircle, XCircle, BedDouble } from "lucide-react"; // Added BedDouble for Rest
 import { Icons } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useGameData } from "@/contexts/GameDataContext"; // Changed from useOrblings
+import { useGameData } from "@/contexts/GameDataContext"; 
 import { EditableName } from "@/components/ui/editable-name";
 import { ConditionalImage } from "@/components/ui/conditional-image";
 
@@ -26,7 +27,7 @@ const getRoleIcon = (role: string) => {
 };
 
 export default function OrblingsPage() {
-  const { gameData, updateOrblingName, toggleActivePartyMember, isGameLoaded } = useGameData(); // Use useGameData
+  const { gameData, updateOrblingName, toggleActivePartyMember, isGameLoaded, restAllOrblings } = useGameData(); 
   const { playerOrblings } = gameData;
 
   const activeParty = playerOrblings.filter(orbling => orbling.isActivePartyMember);
@@ -40,13 +41,13 @@ export default function OrblingsPage() {
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
         title="Orbling Sanctuary"
-        description="Manage your Orblings: train them, level them up, synthesize new ones, and arrange your battle party."
+        description="Manage your Orblings: train them, level them up, synthesize new ones, arrange your battle party, and rest them."
       />
 
       <Tabs defaultValue="party" className="w-full">
         <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 mb-8">
           <TabsTrigger value="party" className="font-headline"><Users className="mr-2 h-5 w-5" />Party</TabsTrigger>
-          <TabsTrigger value="training" className="font-headline"><Zap className="mr-2 h-5 w-5" />Training</TabsTrigger>
+          <TabsTrigger value="training" className="font-headline"><Zap className="mr-2 h-5 w-5" />Training & Rest</TabsTrigger>
           <TabsTrigger value="breeding" className="font-headline"><HeartHandshake className="mr-2 h-5 w-5" />Synthesis</TabsTrigger>
           <TabsTrigger value="collection" className="font-headline"><Icons.Orblings className="mr-2 h-5 w-5" />Collection</TabsTrigger>
         </TabsList>
@@ -55,7 +56,7 @@ export default function OrblingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Your Active Party ({activePartyCount}/3)</CardTitle>
-              <CardDescription>These Orblings will fight by your side. Details reflect base stats and equipped Role Core effects. Click a name to edit it. Manage active members in the 'Collection' tab.</CardDescription>
+              <CardDescription>These Orblings will fight by your side. Details reflect current stats and equipped Role Core effects. Manage active members in the 'Collection' tab.</CardDescription>
             </CardHeader>
             <CardContent className="grid md:grid-cols-3 gap-4">
               {activeParty.length > 0 ? activeParty.map(orbling => (
@@ -83,8 +84,8 @@ export default function OrblingsPage() {
                   </CardHeader>
                   <CardContent className="space-y-2 text-xs flex-grow">
                     <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                      <span>HP: {orbling.stats.hp}</span>
-                      <span>MP: {orbling.stats.mp}</span>
+                      <span>HP: {orbling.currentHp}/{orbling.stats.hp}</span>
+                      <span>MP: {orbling.currentMp}/{orbling.stats.mp}</span>
                       <span>ATK: {orbling.stats.atk}</span>
                       <span>DEF: {orbling.stats.def}</span>
                       <span>MATK: {orbling.stats.matk}</span>
@@ -93,12 +94,21 @@ export default function OrblingsPage() {
                     </div>
                     <Separator className="my-1" />
                     <div className="space-y-0.5">
+                       <div className="flex justify-between"><span>HP:</span><span>{orbling.currentHp}/{orbling.stats.hp}</span></div>
+                       <Progress value={(orbling.currentHp / orbling.stats.hp) * 100} className="h-2" indicatorClassName="bg-green-500"/>
+                    </div>
+                     <div className="space-y-0.5">
+                       <div className="flex justify-between"><span>MP:</span><span>{orbling.currentMp}/{orbling.stats.mp}</span></div>
+                       <Progress value={(orbling.currentMp / orbling.stats.mp) * 100} className="h-2" indicatorClassName="bg-blue-500"/>
+                    </div>
+                    <Separator className="my-1" />
+                    <div className="space-y-0.5">
                        <span>XP: {orbling.xp}/100</span>
                        <Progress value={orbling.xp} className="h-2" />
                     </div>
                     <div className="space-y-0.5">
                        <span>RP: {orbling.rp}</span>
-                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> {/* Assuming max RP for progress is 50 */}
+                       <Progress value={(orbling.rp / 50) * 100} className="h-2" /> 
                     </div>
                     <Separator className="my-1" />
                     <p className="font-semibold">Potentials:</p>
@@ -124,13 +134,22 @@ export default function OrblingsPage() {
         <TabsContent value="training">
           <Card>
             <CardHeader>
-              <CardTitle className="font-headline">Training Grounds</CardTitle>
-              <CardDescription>Orblings gain XP from battles to Level Up, increasing base stats. They also gain Role Points (RP) to unlock new skills from their equipped Role Core's skill tree. Both XP and RP are shared equally among all 3 Orblings in the active battle party.</CardDescription>
+              <CardTitle className="font-headline">Training & Resting Grounds</CardTitle>
+              <CardDescription>Orblings gain XP from battles. RP unlocks skills. Rest your Orblings here to restore their HP and MP.</CardDescription>
             </CardHeader>
-            <CardContent className="text-center">
-              <Zap className="mx-auto h-16 w-16 text-primary mb-4" />
-              <p className="text-muted-foreground">Skill tree progression and assigning RP will be managed here. View stat gains upon leveling up.</p>
-              <Button className="mt-6">Access Skill Trees (Placeholder)</Button>
+            <CardContent className="text-center space-y-6">
+              <div className="p-6 border rounded-lg bg-muted/30">
+                <Zap className="mx-auto h-12 w-12 text-primary mb-3" />
+                <p className="text-muted-foreground mb-3">Skill tree progression and assigning RP will be managed here. View stat gains upon leveling up.</p>
+                <Button>Access Skill Trees (Placeholder)</Button>
+              </div>
+              <div className="p-6 border rounded-lg bg-muted/30">
+                <BedDouble className="mx-auto h-12 w-12 text-green-500 mb-3" />
+                <p className="text-muted-foreground mb-3">Completely restore all your Orblings' HP and MP so they are ready for the next adventure.</p>
+                <Button onClick={restAllOrblings} variant="secondary">
+                  <BedDouble className="mr-2 h-5 w-5" /> Rest All Orblings
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -139,7 +158,7 @@ export default function OrblingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Synthesis Lab</CardTitle>
-              <CardDescription>Pair two Orblings to produce a new Level 1 Orbling. The child's starting base stats and growth potential are derived from an average of its parents. It also inherits 25% of the sum of the highest RP achieved by each parent in any single Role Core tree (applied to child's first equipped core). A compatibility bonus (+5-10% starting stats) is given if both parents spent at least 20 RP in the same Role.</CardDescription>
+              <CardDescription>Pair two Orblings to produce a new Level 1 Orbling. The child's stats and potential are derived from its parents.</CardDescription>
             </CardHeader>
             <CardContent className="text-center">
               <HeartHandshake className="mx-auto h-16 w-16 text-accent mb-4" />
@@ -153,7 +172,7 @@ export default function OrblingsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Orbling Collection</CardTitle>
-              <CardDescription>View all Orblings. Manage your active party (max 3) from here. Click a name to edit it.</CardDescription>
+              <CardDescription>View all Orblings. Manage your active party (max 3) from here.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {playerOrblings.map(orbling => (
@@ -183,7 +202,7 @@ export default function OrblingsPage() {
                         inputClassName="text-base"
                       />
                     </CardTitle>
-                     <CardDescription className="text-xs">Lvl {orbling.level} {orbling.role}</CardDescription>
+                     <CardDescription className="text-xs">Lvl {orbling.level} {orbling.role} | HP: {orbling.currentHp}/{orbling.stats.hp}</CardDescription>
                      <Badge variant="outline" className="text-xs mt-1">{orbling.roleCore}</Badge>
                   </CardHeader>
                   <CardFooter className="p-2 mt-auto">
@@ -203,7 +222,10 @@ export default function OrblingsPage() {
                 </Card>
               ))}
                <Card className="flex items-center justify-center aspect-square border-dashed">
-                  <p className="text-muted-foreground text-sm p-2">More Orblings to discover!</p>
+                  <Link href="/crafting" className="text-center">
+                    <Icons.Crafting className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-muted-foreground text-sm p-2">Craft new Role Cores to diversify your Orblings!</p>
+                  </Link>
                </Card>
             </CardContent>
           </Card>

@@ -16,7 +16,9 @@ export interface PlayerOrbling {
   level: number;
   xp: number;
   rp: number;
-  stats: PlayerOrblingStats; // Base stats, currentHp/Mp will be derived or handled in battle
+  stats: PlayerOrblingStats; // Base/Max stats
+  currentHp: number; // Current HP for persistence
+  currentMp: number; // Current MP for persistence
   roleCore: string;
   growthPotentials: { [key: string]: string };
   imageUrl: string;
@@ -44,8 +46,10 @@ interface GameDataContextType {
   resetGameData: () => void;
   updateOrblingName: (orblingId: number, newName: string) => void;
   toggleActivePartyMember: (orblingId: number) => void;
-  updatePlayerMaterialQuantity: (materialName: string, quantityChange: number) => boolean; // Returns true if successful
+  updatePlayerMaterialQuantity: (materialName: string, quantityChange: number) => boolean; 
   getMaterialQuantity: (materialName: string) => number;
+  updatePlayerOrblingBattleStats: (orblingId: number, finalHp: number, finalMp: number) => void;
+  restAllOrblings: () => void;
 }
 
 const GameDataContext = createContext<GameDataContextType | undefined>(undefined);
@@ -57,6 +61,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
   {
     id: 1, name: "Valiant", role: "Knight", level: 5, xp: 60, rp: 12,
     stats: { hp: 120, mp: 30, atk: 25, def: 45, matk: 10, mdef: 25, spd: 15 },
+    currentHp: 120, currentMp: 30,
     roleCore: "Knight Core", growthPotentials: { hp: "High", def: "High", atk: "Average"},
     imageUrl: "https://placehold.co/150x150.png", imageHint: "knight creature",
     isActivePartyMember: true,
@@ -64,6 +69,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
   {
     id: 2, name: "Fury", role: "Warrior", level: 6, xp: 30, rp: 15,
     stats: { hp: 100, mp: 20, atk: 50, def: 30, matk: 5, mdef: 15, spd: 25 },
+    currentHp: 100, currentMp: 20,
     roleCore: "Warrior Core", growthPotentials: { atk: "High", hp: "Average", spd: "Average"},
     imageUrl: "https://placehold.co/150x150.png", imageHint: "warrior beast",
     isActivePartyMember: true,
@@ -71,6 +77,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
   {
     id: 3, name: "Hawkeye", role: "Archer", level: 4, xp: 80, rp: 10,
     stats: { hp: 80, mp: 40, atk: 35, def: 20, matk: 20, mdef: 20, spd: 40 },
+    currentHp: 80, currentMp: 40,
     roleCore: "Archer Core", growthPotentials: { spd: "High", atk: "Average", mp: "Average"},
     imageUrl: "https://placehold.co/150x150.png", imageHint: "archer animal",
     isActivePartyMember: true,
@@ -78,6 +85,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
   {
     id: 4, name: "Mystico", role: "Mage", level: 5, xp: 45, rp: 18,
     stats: { hp: 70, mp: 80, atk: 10, def: 15, matk: 45, mdef: 35, spd: 20 },
+    currentHp: 70, currentMp: 80,
     roleCore: "Mage Core", growthPotentials: { matk: "High", mp: "High", mdef: "Average"},
     imageUrl: "https://placehold.co/150x150.png", imageHint: "magic spirit",
     isActivePartyMember: false,
@@ -85,6 +93,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
   {
     id: 5, name: "Serene", role: "Cleric", level: 4, xp: 70, rp: 16,
     stats: { hp: 90, mp: 70, atk: 15, def: 25, matk: 25, mdef: 40, spd: 18 },
+    currentHp: 90, currentMp: 70,
     roleCore: "Cleric Core", growthPotentials: { mdef: "High", mp: "Average", hp: "Average"},
     imageUrl: "https://placehold.co/150x150.png", imageHint: "healing fae",
     isActivePartyMember: false,
@@ -117,29 +126,31 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       const savedDataString = localStorage.getItem(GAME_DATA_STORAGE_KEY);
       if (savedDataString) {
         const savedData: GameData = JSON.parse(savedDataString);
-        // Basic validation/migration could happen here if data structure changes
-        if (savedData.playerOrblings && savedData.playerMaterials) {
+        if (savedData.playerOrblings && savedData.playerOrblings.every(o => 'currentHp' in o && 'currentMp' in o) && savedData.playerMaterials) {
           setGameData(savedData);
           toast({ title: "Game Loaded", description: "Your progress has been restored." });
         } else {
-          throw new Error("Saved data is corrupted or in an old format.");
+          // Data migration or reset if format is old/corrupt
+          console.warn("Saved data format mismatch or corruption. Resetting to initial data.");
+          setGameData(initialGameData);
+          localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(initialGameData)); // Save initial data
+          toast({ title: "Game Data Reset", description: "Save data was incompatible. Starting fresh." });
         }
       } else {
-        setGameData(initialGameData); // No save file, use initial
+        setGameData(initialGameData); 
         toast({ title: "New Game Started", description: "No save data found. Welcome!" });
       }
     } catch (error) {
       console.error("Failed to load game data:", error);
-      setGameData(initialGameData); // Fallback to initial data on error
+      setGameData(initialGameData); 
       toast({ title: "Load Error", description: "Could not load saved data. Starting a new game.", variant: "destructive" });
     }
     setIsGameLoaded(true);
   }, [toast]);
 
   useEffect(() => {
-    // Load game only on the client after mount
     loadGame();
-  }, [loadGame]); // loadGame is memoized, so this runs once on mount
+  }, [loadGame]);
 
   const saveGame = useCallback(() => {
     if (!isGameLoaded) {
@@ -158,7 +169,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
 
   const resetGameData = useCallback(() => {
     setGameData(initialGameData);
-    localStorage.removeItem(GAME_DATA_STORAGE_KEY);
+    localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(initialGameData)); // Persist reset
     toast({ title: "Game Reset", description: "Your progress has been reset to default." });
   }, [toast]);
 
@@ -169,8 +180,6 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         orbling.id === orblingId ? { ...orbling, name: newName.trim() || orbling.name } : orbling
       )
     }));
-    // Consider auto-saving here or letting user save explicitly
-    // saveGame(); // Example: auto-save on name change
   }, []);
 
   const toggleActivePartyMember = useCallback((orblingId: number) => {
@@ -211,11 +220,11 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     let success = false;
     setGameData(prevData => {
       const materialIndex = prevData.playerMaterials.findIndex(m => m.name === materialName);
-      if (materialIndex === -1 && quantityChange > 0) { // Adding new material
+      if (materialIndex === -1 && quantityChange > 0) { 
         success = true;
         return {
           ...prevData,
-          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }] // Placeholder imageHint
+          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }] 
         };
       }
       if (materialIndex !== -1) {
@@ -230,7 +239,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         updatedMaterials[materialIndex] = { ...updatedMaterials[materialIndex], quantity: newQuantity };
         return { ...prevData, playerMaterials: updatedMaterials };
       }
-      success = false; // Material not found and not adding
+      success = false; 
       return prevData;
     });
     return success;
@@ -240,6 +249,37 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     const material = gameData.playerMaterials.find(m => m.name === materialName);
     return material ? material.quantity : 0;
   }, [gameData.playerMaterials]);
+
+  const updatePlayerOrblingBattleStats = useCallback((orblingId: number, finalHp: number, finalMp: number) => {
+    setGameData(prevData => ({
+      ...prevData,
+      playerOrblings: prevData.playerOrblings.map(orbling =>
+        orbling.id === orblingId
+          ? { ...orbling, currentHp: Math.max(0, finalHp), currentMp: Math.max(0, finalMp) }
+          : orbling
+      ),
+    }));
+    // Save game after battle stats are updated
+    // Note: saveGame() itself is memoized, so this is okay to call.
+    // It might be better to make this save conditional or batched if called frequently.
+    // For now, saving after each battle results update seems fine.
+    // saveGame(); // Re-evaluate if this leads to too frequent saves.
+  }, []);
+
+
+  const restAllOrblings = useCallback(() => {
+    setGameData(prevData => ({
+      ...prevData,
+      playerOrblings: prevData.playerOrblings.map(orbling => ({
+        ...orbling,
+        currentHp: orbling.stats.hp, // Restore to max HP from base stats
+        currentMp: orbling.stats.mp, // Restore to max MP from base stats
+      })),
+    }));
+    toast({ title: "Party Rested", description: "All Orblings have been restored to full health and mana." });
+    saveGame(); // Save after resting
+  }, [toast, saveGame]);
+
 
   return (
     <GameDataContext.Provider value={{
@@ -252,6 +292,8 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
       toggleActivePartyMember,
       updatePlayerMaterialQuantity,
       getMaterialQuantity,
+      updatePlayerOrblingBattleStats,
+      restAllOrblings,
     }}>
       {children}
     </GameDataContext.Provider>

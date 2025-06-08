@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useDebug } from "@/contexts/DebugContext";
-import { useGameData } from "@/contexts/GameDataContext"; // Import useGameData
+import { useGameData } from "@/contexts/GameDataContext"; 
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +30,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/", title: "Home", icon: Icons.Dashboard },
-  { href: "/battle", title: "Battle", icon: Icons.Battle },
+  { href: "/explore", title: "Explore", icon: Icons.Battle }, // Changed from Battle to Explore
   { href: "/orblings", title: "Orblings", icon: Icons.Orblings },
   { href: "/crafting", title: "Crafting", icon: Icons.Crafting },
 ];
@@ -163,7 +163,7 @@ export function Navbar() {
                 <div className="px-3 py-2">
                     {renderDebugToggle(debugToggleIdMobile)}
                 </div>
-                <div className="px-1 py-1"> {/* Adjusted padding for mobile dropdown trigger */}
+                <div className="px-1 py-1"> 
                  {renderGameActions(true)}
                 </div>
               </nav>
