@@ -132,12 +132,13 @@ export default function BattlePage() {
   useEffect(() => {
     if (playerParty.length > 0 || enemyParty.length > 0) {
       const allOrblings = [...playerParty, ...enemyParty]
+        .filter(o => o.currentHp > 0) // Rebuild with living orblings to handle mid-round defeats gracefully for queue
         .sort((a, b) => b.spd - a.spd);
       setTurnQueue(allOrblings);
     } else {
       setTurnQueue([]);
     }
-  }, [playerParty, enemyParty]);
+  }, [playerParty, enemyParty, gameOver]); // Added gameOver dependency
 
 
   const addLogMessage = useCallback((message: string) => {
@@ -175,46 +176,83 @@ export default function BattlePage() {
       addLogMessage("All enemy Orblings defeated! Player wins!");
       return;
     }
-    if(gameOver) return; // If game is already over, don't proceed.
+    if(gameOver) return; 
     
-    if (turnQueue.length === 0) return;
+    // Rebuild turn queue with currently living orblings before selecting next turn
+    const currentLivingQueue = [...playerParty, ...enemyParty]
+        .filter(o => o.currentHp > 0)
+        .sort((a, b) => b.spd - a.spd);
 
-    let nextTurnCandidateIndex = currentTurnIndex;
-    let nextOrblingFound = false;
-
-    for (let i = 0; i < turnQueue.length; i++) {
-      const potentialNextIndex = (currentTurnIndex + 1 + i) % turnQueue.length;
-      if (turnQueue[potentialNextIndex] && turnQueue[potentialNextIndex].currentHp > 0) {
-        nextTurnCandidateIndex = potentialNextIndex;
-        nextOrblingFound = true;
-        break;
-      }
+    if (currentLivingQueue.length === 0) {
+        // This case should ideally be caught by game over checks earlier.
+        // If somehow missed, re-check game over.
+        if (livingPlayerOrblings.length === 0 && !gameOver) setGameOver("enemy_win");
+        else if (livingEnemyOrblings.length === 0 && !gameOver) setGameOver("player_win");
+        return;
     }
     
-    if (nextOrblingFound) {
-      if (nextTurnCandidateIndex < currentTurnIndex || (currentTurnIndex === turnQueue.length - 1 && nextTurnCandidateIndex === 0 && turnQueue.length > 1) ) {
-         setRoundCount(prev => prev + 1);
-      } else if (turnQueue.filter(o => o.currentHp > 0).length === 1 && turnQueue[currentTurnIndex]?.currentHp > 0) {
-        setRoundCount(prev => prev + 1);
-      }
-      setCurrentTurnIndex(nextTurnCandidateIndex);
+    const currentActorId = turnQueue[currentTurnIndex]?.id;
+    let currentActorIndexInLivingQueue = -1;
+    if(currentActorId) {
+        currentActorIndexInLivingQueue = currentLivingQueue.findIndex(o => o.id === currentActorId);
+    }
+
+
+    let nextActorInLivingQueueIndex = 0;
+    if(currentLivingQueue.length > 0) {
+        if(currentActorIndexInLivingQueue !== -1) {
+             nextActorInLivingQueueIndex = (currentActorIndexInLivingQueue + 1) % currentLivingQueue.length;
+        } else {
+            // If current actor wasn't found (e.g. defeated), start from beginning of living queue
+            nextActorInLivingQueueIndex = 0;
+        }
     } else {
-      // This case implies no one can act, which should be caught by game over.
-      // Re-check game over if no actor found
-      const currentLivingPlayers = playerParty.filter(o => o.currentHp > 0);
-      const currentLivingEnemies = enemyParty.filter(o => o.currentHp > 0);
-      if (currentLivingPlayers.length === 0 && currentLivingEnemies.length > 0 && !gameOver) {
-        setGameOver("enemy_win");
-        addLogMessage("All player Orblings defeated! Enemy wins!");
-      } else if (currentLivingEnemies.length === 0 && currentLivingPlayers.length > 0 && !gameOver) {
-        setGameOver("player_win");
-        addLogMessage("All enemy Orblings defeated! Player wins!");
-      } else if (!gameOver) {
-         addLogMessage("Stalemate? No one can act.");
-         console.error("No valid next Orbling found, but game not over. Current Parties:", playerParty, enemyParty);
+        return; // No living orblings to act
+    }
+    
+    const nextActor = currentLivingQueue[nextActorInLivingQueueIndex];
+
+    // Find the index of this nextActor in the original full turnQueue (used for global turn index)
+    // For simplicity, we will now derive currentTurnIndex from the actor in currentLivingQueue
+    const globalIndexOfNextActor = turnQueue.findIndex(o => o.id === nextActor.id);
+
+
+    if (globalIndexOfNextActor !== -1) {
+      // Check if we've wrapped around to determine round increment
+      // This logic needs to be robust: if the current turn index was for an orbling that is now
+      // not in the currentLivingQueue, or if the next actor is earlier in the sorted list.
+      // A simpler approach: if the next chosen actor is earlier in the *original sorted full list*
+      // than the *previous* actor was, it's a new round.
+      // Or, if the number of living orblings means the queue effectively "restarted".
+      const previousActorGlobalIndex = currentTurnIndex; // Index in the potentially stale full turnQueue
+      
+      if (nextActorInLivingQueueIndex < currentActorIndexInLivingQueue || (currentActorIndexInLivingQueue === currentLivingQueue.length - 1 && nextActorInLivingQueueIndex === 0 && currentLivingQueue.length > 1) || currentLivingQueue.length < turnQueue.filter(o=>o.currentHp > 0).length) {
+         // If the index in the *living queue* has wrapped, or if the living queue has shrunk significantly (implying a round reset might be intuitive)
+         // Or, if the original global index of the next actor is less than the previous one.
+         if (globalIndexOfNextActor < previousActorGlobalIndex && turnQueue.length > 1 && currentLivingQueue.length > 0) {
+            setRoundCount(prev => prev + 1);
+         } else if (currentLivingQueue.length === 1 && turnQueue.filter(o => o.currentHp > 0).length === 1 && previousActorGlobalIndex !== -1){
+            // Special case: only one orbling left, each turn is a new round for them.
+            setRoundCount(prev => prev + 1);
+         } else if (currentLivingQueue.length > 0 && previousActorGlobalIndex === turnQueue.length -1 && globalIndexOfNextActor === 0) {
+            setRoundCount(prev => prev + 1);
+         }
+      }
+      setCurrentTurnIndex(globalIndexOfNextActor); // Set to index in original turnQueue
+    } else {
+      // Fallback: If next actor not found in original queue (shouldn't happen if derived correctly)
+      // This indicates a deeper state inconsistency. For now, try to reset or log.
+      console.error("Critical error: Next actor from living queue not found in global turn queue. Resetting turn index.");
+      if (currentLivingQueue.length > 0) {
+          const fallbackGlobalIndex = turnQueue.findIndex(o => o.id === currentLivingQueue[0].id);
+          if(fallbackGlobalIndex !== -1) setCurrentTurnIndex(fallbackGlobalIndex);
+          else initializeBattle(); // Drastic, but prevents infinite loops
+      } else {
+        // No one living, should be game over.
       }
     }
-  }, [currentTurnIndex, turnQueue, playerParty, enemyParty, addLogMessage, gameOver]);
+
+  }, [currentTurnIndex, turnQueue, playerParty, enemyParty, addLogMessage, gameOver, initializeBattle]);
 
 
   const handlePlayerAttack = useCallback((attacker: Orbling, target: Orbling) => {
@@ -253,64 +291,85 @@ export default function BattlePage() {
   useEffect(() => {
     if (gameOver || turnQueue.length === 0) {
       setShowActionButtons(false);
+      setActivePlayerOrbling(null); // Clear active orbling on game over
       return;
     }
-    
-    if (currentTurnIndex >= turnQueue.length && turnQueue.length > 0) {
-        console.warn(`currentTurnIndex ${currentTurnIndex} is out of bounds for turnQueue ${turnQueue.length}. Attempting to find next valid actor.`);
-        handleNextTurn(); 
-        return;
-    }
-    // If turnQueue.length is 0 but not game over, it might be initialization, handled by first check.
-    if (turnQueue.length === 0) return;
-
 
     const currentOrblingActor = turnQueue[currentTurnIndex];
 
-    if (!currentOrblingActor) {
-      console.error("Current Orbling is undefined in turn effect. TurnQueue:", turnQueue, "Index:", currentTurnIndex);
-      if (turnQueue.length > 0) handleNextTurn(); // Try to recover
-      return;
+    // This is the new prioritized block for an active player's turn before action selection
+    if (currentOrblingActor && currentOrblingActor.isPlayer && currentOrblingActor.currentHp > 0 && !isTargeting) {
+      if (activePlayerOrbling?.id !== currentOrblingActor.id) { // Only log if actor changed
+          addLogMessage(`It's ${currentOrblingActor.name}'s turn.`);
+      }
+      setActivePlayerOrbling(currentOrblingActor);
+      setShowActionButtons(true);
+      return; // Exit effect early, player needs to choose an action
     }
-
-    if (currentOrblingActor.currentHp <= 0) {
+    
+    // Guards for invalid states, potentially calling handleNextTurn
+    if (currentTurnIndex >= turnQueue.length && turnQueue.length > 0) {
+        console.warn(`currentTurnIndex ${currentTurnIndex} is out of bounds for turnQueue ${turnQueue.length}. Finding next valid actor.`);
+        handleNextTurn(); 
+        return;
+    }
+    if (!currentOrblingActor && turnQueue.length > 0) { // Check turnQueue.length > 0 to avoid issues during init
+      console.error("Current Orbling is undefined in turn effect. TurnQueue:", turnQueue, "Index:", currentTurnIndex, "Finding next valid actor.");
       handleNextTurn(); 
       return;
     }
+     if (!currentOrblingActor && turnQueue.length === 0 && !gameOver) { // Initializing or empty queue not game over
+        return;
+    }
 
-    addLogMessage(`It's ${currentOrblingActor.name}'s turn.`);
-    if (currentOrblingActor.isPlayer) {
+
+    if (currentOrblingActor && currentOrblingActor.currentHp <= 0) { // Actor is defined but defeated
+      handleNextTurn(); 
+      return;
+    }
+    
+    // If we reach here, currentOrblingActor is defined and alive.
+    // It's either:
+    // 1. Player's turn AND they ARE targeting (isTargeting = true)
+    // 2. Enemy's turn
+    // Log turn if it hasn't been logged by the player block above or if it's a new enemy
+    if (currentOrblingActor && (!currentOrblingActor.isPlayer || (currentOrblingActor.isPlayer && isTargeting))) {
+         // Avoid double logging if player's turn was just announced
+        if (!activePlayerOrbling || activePlayerOrbling.id !== currentOrblingActor.id || !currentOrblingActor.isPlayer) {
+            // addLogMessage(`It's ${currentOrblingActor.name}'s turn (processing action/enemy).`);
+        }
+    }
+
+
+    if (currentOrblingActor.isPlayer) { // Player is targeting
       setActivePlayerOrbling(currentOrblingActor);
-      if (!isTargeting) { 
-        setShowActionButtons(true);
-      } else {
-        setShowActionButtons(false); // Ensure hidden if targeting
-      }
-    } else {
+      setShowActionButtons(false); // Hide buttons while targeting
+    } else { // Enemy's turn
       setActivePlayerOrbling(null);
       setShowActionButtons(false);
+      // Log enemy turn here as the player-specific log won't catch it
+      addLogMessage(`It's ${currentOrblingActor.name}'s turn.`);
+      
       const enemyActionTimeout = setTimeout(() => {
-        // Re-fetch the orbling from the current turnQueue using currentTurnIndex
-        const potentiallyRefreshedEnemyActor = turnQueue[currentTurnIndex]; 
+        const potentiallyRefreshedEnemyActor = turnQueue.find(o => o.id === currentOrblingActor.id); // Find by ID from fresh queue
+        
         if (
             !gameOver && 
-            potentiallyRefreshedEnemyActor && // Orbling still exists at this index
-            potentiallyRefreshedEnemyActor.id === currentOrblingActor.id && // It's the same orbling we scheduled
-            potentiallyRefreshedEnemyActor.currentHp > 0 // And it's still alive
+            potentiallyRefreshedEnemyActor && 
+            potentiallyRefreshedEnemyActor.currentHp > 0 
         ) {
             handleEnemyTurn(potentiallyRefreshedEnemyActor);
         } else if (!gameOver) {
-            // If turn changed, orbling was defeated, or orbling at index changed, advance turn.
             handleNextTurn();
         }
-      }, 1200); // Adjusted delay to avoid potential race with player post-action delay
+      }, 1200); 
       return () => clearTimeout(enemyActionTimeout);
     }
-  }, [currentTurnIndex, turnQueue, gameOver, addLogMessage, handleEnemyTurn, handleNextTurn, isTargeting]);
+  }, [currentTurnIndex, turnQueue, gameOver, addLogMessage, handleEnemyTurn, handleNextTurn, isTargeting, activePlayerOrbling]);
 
 
   const onAttackClick = () => {
-    if (!activePlayerOrbling || gameOver || isTargeting) return; // Added isTargeting check
+    if (!activePlayerOrbling || gameOver || isTargeting) return;
     setIsTargeting(true);
     setShowActionButtons(false);
     addLogMessage(`${activePlayerOrbling.name}, select a target to attack.`);
@@ -322,8 +381,8 @@ export default function BattlePage() {
     handlePlayerAttack(activePlayerOrbling, target);
   };
   
-  const currentActor = turnQueue.length > 0 && currentTurnIndex < turnQueue.length ? turnQueue[currentTurnIndex] : null;
-  const currentActorName = currentActor?.name || "Someone";
+  const currentActorForDisplay = !gameOver && turnQueue.length > 0 && currentTurnIndex < turnQueue.length ? turnQueue[currentTurnIndex] : null;
+  const currentActorName = currentActorForDisplay?.name || "Someone";
 
   if (playerParty.length === 0 && enemyParty.length === 0 && !gameOver) { 
     return <div className="container mx-auto p-8 text-center">Initializing battle...</div>;
@@ -349,7 +408,7 @@ export default function BattlePage() {
             </CardTitle>
             <CardDescription>
                 {isTargeting && activePlayerOrbling ? `Select a target for ${activePlayerOrbling.name}.` : 
-                 !gameOver && currentActor ? `${currentActorName}'s turn.` : 
+                 !gameOver && currentActorForDisplay ? `${currentActorName}'s turn.` : 
                  gameOver ? "The battle has concluded." : turnQueue.length === 0 ? "Loading participants..." : "Preparing..."}
             </CardDescription>
         </CardHeader>
@@ -361,7 +420,7 @@ export default function BattlePage() {
                   key={`player-${orbling.id}`} 
                   orbling={orbling} 
                   isDefeated={orbling.currentHp <= 0}
-                  isCurrentActor={currentActor?.id === orbling.id && !gameOver}
+                  isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
                 />
               ))}
             </div>
@@ -369,15 +428,13 @@ export default function BattlePage() {
             <div className="absolute inset-0 flex flex-col items-center justify-center z-0">
                 <div className="bg-card/70 p-3 rounded-lg shadow-md text-center">
                     <p className="font-headline text-xl mb-1">Round: {roundCount}</p>
-                    <p className="text-xs font-semibold mb-1">Turn Order:</p>
+                    <p className="text-xs font-semibold mb-1">Turn Order (Living):</p>
                     <div className="flex flex-col gap-0.5 text-xs">
-                        {turnQueue.map((o, index) => (
-                           o.currentHp > 0 &&
+                        {turnQueue.filter(o => o.currentHp > 0).map((o) => ( // Display only living orblings in turn order preview
                             <span 
                                 key={`${o.id}-turnqueue`} 
                                 className={`
-                                    ${index === currentTurnIndex && !gameOver ? 'font-bold text-primary' : 'text-muted-foreground'}
-                                    ${o.currentHp <= 0 ? 'line-through opacity-60' : ''}
+                                    ${o.id === currentActorForDisplay?.id && !gameOver ? 'font-bold text-primary' : 'text-muted-foreground'}
                                 `}
                             >
                                 {o.name} ({o.isPlayer ? 'P' : 'E'})
@@ -396,7 +453,7 @@ export default function BattlePage() {
                     isTargetable={isTargeting && activePlayerOrbling?.isPlayer === true && orbling.currentHp > 0 && !orbling.isPlayer && !gameOver}
                     isSelected={selectedTarget?.id === orbling.id && !gameOver}
                     onClick={() => onTargetSelect(orbling)}
-                    isCurrentActor={currentActor?.id === orbling.id && !gameOver}
+                    isCurrentActor={currentActorForDisplay?.id === orbling.id && !gameOver}
                 />
               ))}
             </div>
@@ -418,14 +475,14 @@ export default function BattlePage() {
                 {activePlayerOrbling && !gameOver && !isTargeting ? `Your Turn: ${activePlayerOrbling.name}` : 
                  isTargeting && !gameOver && activePlayerOrbling ? `Targeting for ${activePlayerOrbling.name}...` : 
                  gameOver ? "Battle Over" : 
-                 currentActor && !currentActor.isPlayer && !gameOver ? `Enemy Turn: ${currentActor.name}`:
+                 currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? `Enemy Turn: ${currentActorForDisplay.name}`:
                  "Awaiting Action"}
             </CardTitle>
             <CardDescription>
               {showActionButtons && activePlayerOrbling && !gameOver ? "Select an action for your Orbling." : 
                isTargeting && !gameOver && activePlayerOrbling ? `Choose an enemy for ${activePlayerOrbling?.name} to attack.` :
                gameOver ? (gameOver === "player_win" ? "Congratulations!" : "Better luck next time!") :
-               currentActor && !currentActor.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
+               currentActorForDisplay && !currentActorForDisplay.isPlayer && !gameOver ? "The enemy is contemplating their move..." :
                turnQueue.length === 0 ? "Loading actions..." : "Select an action."}
             </CardDescription>
           </CardHeader>
@@ -476,4 +533,6 @@ export default function BattlePage() {
     </div>
   );
 }
+    
+
     
