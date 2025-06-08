@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,28 +9,86 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Icons } from "@/components/icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useState } from "react"; // For managing selected core
 
-// Placeholder Data
+// GDD Aligned Craftable Role Cores
 const craftableRoleCores = [
-  { id: "rc_attacker_1", name: "Basic Striker Core", description: "Enhances attack power slightly.", materials: [{ name: "Shard of Aggression", quantity: 5 }, { name: "Common Orbling Essence", quantity: 3 }] },
-  { id: "rc_defender_1", name: "Basic Guardian Core", description: "Boosts defensive capabilities.", materials: [{ name: "Fragment of Resilience", quantity: 5 }, { name: "Common Orbling Essence", quantity: 3 }] },
-  { id: "rc_support_1", name: "Basic Mender Core", description: "Improves support skill effectiveness.", materials: [{ name: "Spark of Empathy", quantity: 5 }, { name: "Common Orbling Essence", quantity: 3 }] },
+  { 
+    id: "knight_core", name: "Knight Core", 
+    description: "The Knight Core. Focuses on absorbing damage and protecting the team. Modifies stats for high HP/DEF.",
+    materials: [
+      { name: "Dented Shield Plate", quantity: 3, imageHint: "metal plate" }, 
+      { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
+    ],
+    roleProvided: "Knight",
+  },
+  { 
+    id: "warrior_core", name: "Warrior Core", 
+    description: "The Warrior Core. Specializes in dealing high physical damage. Modifies stats for high ATK.",
+    materials: [
+      { name: "Chipped Blade Fragment", quantity: 3, imageHint: "broken sword" }, 
+      { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
+    ],
+    roleProvided: "Warrior",
+  },
+  { 
+    id: "archer_core", name: "Archer Core", 
+    description: "The Archer Core. Excels at multi-hit physical attacks and high speed. Modifies stats for high SPD.",
+    materials: [
+      { name: "Frayed Bowstring", quantity: 3, imageHint: "old string" }, 
+      { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
+    ],
+    roleProvided: "Archer",
+  },
+  { 
+    id: "mage_core", name: "Mage Core", 
+    description: "The Mage Core. Unleashes powerful magical attacks. Modifies stats for high MATK/MP.",
+    materials: [
+      { name: "Charged Crystal Shard", quantity: 3, imageHint: "glowing crystal" }, 
+      { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
+    ],
+    roleProvided: "Mage",
+  },
+  { 
+    id: "cleric_core", name: "Cleric Core", 
+    description: "The Cleric Core. Provides healing and support to the party. Modifies stats for high MP/MDEF.",
+    materials: [
+      // GDD doesn't specify Cleric Core materials, making some up.
+      { name: "Soothing Herb", quantity: 3, imageHint: "green leaf" }, 
+      { name: "Slime Goo", quantity: 5, imageHint: "blue slime" }
+    ],
+    roleProvided: "Cleric",
+  },
 ];
 
+// GDD Aligned Player Materials
 const playerMaterials = [
-  { name: "Shard of Aggression", quantity: 12, imageHint: "red crystal" },
-  { name: "Fragment of Resilience", quantity: 8, imageHint: "blue stone" },
-  { name: "Spark of Empathy", quantity: 15, imageHint: "green orb" },
-  { name: "Common Orbling Essence", quantity: 20, imageHint: "glowing goo" },
-  { name: "Rare Orbling Scale", quantity: 2, imageHint: "shiny scale" },
+  { name: "Slime Goo", quantity: 20, imageHint: "blue slime" },
+  { name: "Chipped Blade Fragment", quantity: 7, imageHint: "broken sword" },
+  { name: "Dented Shield Plate", quantity: 5, imageHint: "metal plate" },
+  { name: "Frayed Bowstring", quantity: 4, imageHint: "old string" },
+  { name: "Charged Crystal Shard", quantity: 6, imageHint: "glowing crystal" },
+  { name: "Soothing Herb", quantity: 3, imageHint: "green leaf" },
+  { name: "Rare Orbling Scale", quantity: 2, imageHint: "shiny scale" }, // Keep some generic ones
 ];
 
 export default function CraftingPage() {
+  // For this page, we'll use a simple state to show the selected core.
+  // In a real app, this would come from the Select component's onValueChange.
+  // For now, just display the first core.
+  const [selectedCoreId, setSelectedCoreId] = useState<string | undefined>(craftableRoleCores[0]?.id);
+  
+  const selectedCore = craftableRoleCores.find(core => core.id === selectedCoreId);
+
+  const handleCoreSelectionChange = (coreId: string) => {
+    setSelectedCoreId(coreId);
+  };
+
   return (
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
-        title="Forge & Workshop"
-        description="Craft powerful Role Cores for your Orblings using materials dropped by enemies."
+        title="Role Core Forge"
+        description="Craft powerful Role Cores for your Orblings. Recipes are unlocked as Orblings level up in precursor roles. Materials are primarily dropped by enemy Orblings of the same role."
       />
 
       <div className="grid lg:grid-cols-3 gap-8">
@@ -38,47 +98,54 @@ export default function CraftingPage() {
             <CardTitle className="font-headline flex items-center gap-2">
               <Icons.Crafting className="h-6 w-6 text-primary" /> Craft Role Core
             </CardTitle>
-            <CardDescription>Select a Role Core to craft and see the required materials.</CardDescription>
+            <CardDescription>Select a Role Core blueprint. Key materials for a specific Role Core are dropped by enemy Orblings of that same role.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
               <Label htmlFor="roleCoreSelect" className="text-base font-semibold">Role Core Blueprint</Label>
-              <Select>
+              <Select 
+                defaultValue={selectedCore?.id} 
+                onValueChange={handleCoreSelectionChange}
+              >
                 <SelectTrigger id="roleCoreSelect" className="mt-1">
                   <SelectValue placeholder="Choose a Role Core..." />
                 </SelectTrigger>
                 <SelectContent>
                   {craftableRoleCores.map(core => (
-                    <SelectItem key={core.id} value={core.id}>{core.name}</SelectItem>
+                    <SelectItem key={core.id} value={core.id}>{core.name} ({core.roleProvided})</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {/* Placeholder for selected core details and materials */}
-            <Card className="bg-muted/30">
-              <CardHeader>
-                <CardTitle className="font-headline text-xl">Basic Striker Core (Example)</CardTitle>
-                <CardDescription>Enhances attack power slightly.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <h4 className="font-semibold mb-2">Required Materials:</h4>
-                <ul className="space-y-2">
-                  {craftableRoleCores[0].materials.map(mat => (
-                    <li key={mat.name} className="flex justify-between items-center text-sm">
-                      <span>{mat.name}</span>
-                      <span className="font-mono text-muted-foreground">x {mat.quantity} (You have: {playerMaterials.find(pMat => pMat.name === mat.name)?.quantity || 0})</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            {selectedCore && (
+              <Card className="bg-muted/30">
+                <CardHeader>
+                  <CardTitle className="font-headline text-xl">{selectedCore.name}</CardTitle>
+                  <CardDescription>{selectedCore.description}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <h4 className="font-semibold mb-2">Required Materials:</h4>
+                  <ul className="space-y-2">
+                    {selectedCore.materials.map(mat => (
+                      <li key={mat.name} className="flex justify-between items-center text-sm">
+                        <span className="flex items-center">
+                           <Image src={`https://placehold.co/20x20.png`} alt={mat.name} width={20} height={20} className="rounded-sm mr-2" data-ai-hint={mat.imageHint} />
+                          {mat.name}
+                        </span>
+                        <span className="font-mono text-muted-foreground">x {mat.quantity} (You have: {playerMaterials.find(pMat => pMat.name === mat.name)?.quantity || 0})</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
             
-            <Button className="w-full font-headline text-lg py-6" size="lg">
-              <Icons.Crafting className="mr-2 h-5 w-5" /> Craft Item
+            <Button className="w-full font-headline text-lg py-6" size="lg" disabled={!selectedCore}>
+              <Icons.Crafting className="mr-2 h-5 w-5" /> Craft {selectedCore?.name || "Item"}
             </Button>
             <p className="text-xs text-center text-muted-foreground">
-              Crafting success rates and critical crafts coming soon!
+              Gold cost for synthesis fees and buying basic consumables will be added.
             </p>
           </CardContent>
         </Card>
@@ -87,7 +154,7 @@ export default function CraftingPage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Your Materials</CardTitle>
-            <CardDescription>Materials gathered from your adventures.</CardDescription>
+            <CardDescription>Materials gathered from your adventures and enemy drops.</CardDescription>
           </CardHeader>
           <CardContent>
             <ScrollArea className="h-[300px] pr-4">
@@ -108,9 +175,9 @@ export default function CraftingPage() {
       </div>
 
       <section className="mt-12">
-        <h3 className="font-headline text-2xl font-semibold mb-4 text-center md:text-left">Economy & Item Drops</h3>
+        <h3 className="font-headline text-2xl font-semibold mb-4 text-center md:text-left">Crafting & Economy Notes</h3>
         <p className="text-muted-foreground bg-card p-6 rounded-lg shadow">
-          The in-game economy will revolve around materials dropped by various enemy Orblings. Rarer enemies will drop rarer materials, necessary for crafting high-tier Role Cores and other equipment. There might be a trading system or a marketplace in future updates.
+          As per the GDD, the economy revolves around materials for Role Cores dropped by enemy Orblings of the corresponding role. Gold, earned from battles, will be used for Synthesis fees and buying basic consumables.
         </p>
       </section>
     </div>

@@ -50,7 +50,7 @@ export default function HomePage() {
     <div className="container mx-auto px-4 py-8 sm:py-12 lg:py-16">
       <PageHeader
         title="Welcome to Orbling Conquest!"
-        description="Embark on an epic adventure on an alien planet. Train, battle, breed, and craft your way to victory with your team of unique Orblings."
+        description="Crash-landed on an uncharted planet, use your ship's Synthesis Lab to research, train, and breed Orblings. Survive and thrive in this turn-based RPG."
         className="mb-12"
       />
 
@@ -61,7 +61,7 @@ export default function HomePage() {
             alt="Orbling Conquest hero image"
             fill
             className="object-cover"
-            data-ai-hint="alien planet landscape"
+            data-ai-hint="alien planet landscape ruins"
             priority
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex flex-col items-center justify-end p-8 text-center">
@@ -69,7 +69,7 @@ export default function HomePage() {
               Your Adventure Awaits
             </h2>
             <p className="text-lg md:text-xl text-primary-foreground/90 max-w-2xl">
-              Discover powerful Orblings, master tactical combat, and uncover the secrets of this vibrant world.
+              Discover the adaptable Orbling species, master tactical combat using the Role Trinity, and uncover the secrets of Genus Orbus.
             </p>
           </div>
         </div>
@@ -77,35 +77,35 @@ export default function HomePage() {
 
       <section>
         <h3 className="font-headline text-2xl sm:text-3xl font-semibold mb-8 text-center">
-          Core Features
+          Core Gameplay Loop: Battle → Train → Breed
         </h3>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <FeatureCard
             title="Battle System"
-            description="Engage in strategic 3v3 turn-based combat. Outsmart your foes and lead your Orblings to victory."
+            description="Engage in strategic 3v3 turn-based combat. Outsmart foes using physical/magical attacks and distinct Role skills."
             href="/battle"
             icon={Icons.Battle}
             imageSrc="https://placehold.co/600x400.png"
             imageAlt="Orbling Battle Scene"
-            imageHint="fantasy battle"
+            imageHint="fantasy rpg battle"
           />
           <FeatureCard
-            title="Orbling Training & Breeding"
-            description="Train your Orblings to unlock new skills and abilities. Breed them to discover powerful new combinations."
+            title="Orbling Training & Synthesis"
+            description="Train Orblings to gain XP/RP, unlock skills via Role Cores. Synthesize new Orblings with inherited stats and potentials."
             href="/orblings"
             icon={Icons.Orblings}
             imageSrc="https://placehold.co/600x400.png"
-            imageAlt="Orblings Training"
-            imageHint="cute monsters"
+            imageAlt="Orblings Training and Breeding"
+            imageHint="monster evolution"
           />
           <FeatureCard
-            title="Crafting & Economy"
-            description="Gather materials from defeated enemies and craft essential Role Cores to enhance your Orblings."
+            title="Role Core Crafting"
+            description="Gather materials from enemy Orblings. Craft essential Role Cores (Knight, Warrior, Archer, Mage, Cleric) to define your Orblings' abilities."
             href="/crafting"
             icon={Icons.Crafting}
             imageSrc="https://placehold.co/600x400.png"
-            imageAlt="Crafting System"
-            imageHint="sci-fi workshop"
+            imageAlt="Crafting System for Role Cores"
+            imageHint="fantasy workshop"
           />
         </div>
       </section>
