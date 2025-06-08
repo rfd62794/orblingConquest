@@ -25,7 +25,7 @@ function FeatureCard({ title, description, href, icon: Icon, imageSrc, imageAlt,
             src={imageSrc}
             alt={imageAlt}
             fill
-            sizes="100vw" 
+            // sizes prop removed for now to avoid warnings if not full viewport width
             style={{ objectFit: "cover" }} 
             data-ai-hint={imageHint}
           />
