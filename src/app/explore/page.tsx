@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react"; 
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Icons } from "@/components/icons";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -378,3 +378,6 @@ export default function ExplorePage() {
     </div>
   );
 }
+
+
+    
