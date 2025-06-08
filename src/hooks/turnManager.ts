@@ -1,27 +1,34 @@
 
 "use client";
 
-import type { Orbling, BattleStateReturnType } from "./battleState";
-import { getOrblingWithLatestStatsUtil, addLogMessageUtil } from "./battleUtils";
+import type { Orbling, useBattleStateStore } from "@/services/BattleStateService";
+import { getOrblingWithLatestStatsUtil } from "./battleUtils";
+
+interface TurnManagerContext {
+  getState: () => ReturnType<typeof useBattleStateStore>;
+  actions: Pick<ReturnType<typeof useBattleStateStore>, 'addLogMessage' | 'setTurnQueue' | 'setCurrentTurnIndex' | 'setRoundCount'>;
+  currentActorForDisplayRef: React.MutableRefObject<Orbling | null>;
+  isHandlingActionDelayRef: React.MutableRefObject<boolean>;
+  clearAllActionTimeouts: () => void; // from useBattleLogic
+  loggedTurnStartKeyRef: React.MutableRefObject<string | null>; // from useBattleLogic
+  gameOverRef: React.RefObject<"player_win" | "enemy_win" | null>; // from useBattleLogic
+  checkAndHandleGameOverFunc: () => boolean; // from useBattleLogic
+}
+
 
 export const advanceToNextActorLogic = (
-  battleState: BattleStateReturnType,
-  checkAndHandleGameOverFunc: () => boolean,
-  gameOverRef: React.RefObject<"player_win" | "enemy_win" | null>
+  context: TurnManagerContext
 ) => {
   const {
-    turnQueue, setTurnQueue,
-    currentTurnIndex, setCurrentTurnIndex,
-    roundCount, setRoundCount, // roundCount is used to get the current value before incrementing
-    playerParty, enemyParty,
-    currentActorForDisplayRef,
-    isHandlingActionDelayRef,
-    clearAllActionTimeouts,
-    setBattleLog,
-    loggedTurnStartKeyRef
-  } = battleState;
+    getState, actions,
+    currentActorForDisplayRef, isHandlingActionDelayRef,
+    clearAllActionTimeouts, loggedTurnStartKeyRef,
+    gameOverRef, checkAndHandleGameOverFunc
+  } = context;
 
-  // If game over is already determined (e.g., by initialization), exit early.
+  const currentBattleState = getState();
+  const { playerParty, enemyParty, turnQueue, currentTurnIndex, roundCount: currentGlobalRoundCount } = currentBattleState;
+
   if (gameOverRef.current) {
     clearAllActionTimeouts();
     isHandlingActionDelayRef.current = false;
@@ -41,33 +48,30 @@ export const advanceToNextActorLogic = (
   });
 
   if (currentValidQueue.length === 0) {
-    if (gameOverRef.current) return;
-    if (!checkAndHandleGameOverFunc()) {
-      addLogMessageUtil("No living Orblings to continue the battle.", setBattleLog);
+    if (gameOverRef.current) return; // Already handled
+    if (!checkAndHandleGameOverFunc()) { // Check again if something changed
+      actions.addLogMessage("No living Orblings to continue the battle.");
     }
     return;
   }
 
   let newTurnIndex = currentTurnIndex;
-  const currentRoundCountBeforeUpdate = roundCount; // Capture roundCount before potential update
+  let newRoundCount = currentGlobalRoundCount;
 
   if (newTurnIndex === -1 || newTurnIndex >= currentValidQueue.length - 1) {
     newTurnIndex = 0;
-    const newActualRound = currentRoundCountBeforeUpdate + 1;
+    const previousRoundForLog = newRoundCount; // Capture before incrementing
+    newRoundCount = previousRoundForLog + 1;
 
     // Log "Round X begins!" only if the round number is actually changing
-    // and it's not the very first implicit setup from 0 to 1 before any real turns.
-    if (newActualRound > currentRoundCountBeforeUpdate && currentRoundCountBeforeUpdate > 0) {
-       const roundStartLogKey = `round-${newActualRound}`;
-       // This check with loggedTurnStartKeyRef might still be useful to prevent duplicate logs
-       // if advanceToNextActorLogic is somehow called multiple times in the same state.
-       // However, the primary guard is newActualRound > currentRoundCountBeforeUpdate.
-       if (loggedTurnStartKeyRef.current !== roundStartLogKey) {
-         addLogMessageUtil(`Round ${newActualRound} begins!`, setBattleLog);
+    if (newRoundCount > previousRoundForLog) {
+       const roundStartLogKey = `round-${newRoundCount}`;
+       if (loggedTurnStartKeyRef.current !== roundStartLogKey) { // Prevent re-logging same round start
+         actions.addLogMessage(`Round ${newRoundCount} begins!`);
          loggedTurnStartKeyRef.current = roundStartLogKey;
        }
     }
-    setRoundCount(newActualRound);
+    actions.setRoundCount(newRoundCount);
 
 
     currentValidQueue = [...playerParty, ...enemyParty]
@@ -77,16 +81,16 @@ export const advanceToNextActorLogic = (
     if (currentValidQueue.length === 0) {
       if (gameOverRef.current) return;
       if (!checkAndHandleGameOverFunc()) {
-        addLogMessageUtil("No living Orblings to start new round.", setBattleLog);
+        actions.addLogMessage("No living Orblings to start new round.");
       }
       return;
     }
-    setTurnQueue(currentValidQueue);
+    actions.setTurnQueue(currentValidQueue);
   } else {
     newTurnIndex = newTurnIndex + 1;
   }
 
-  setCurrentTurnIndex(newTurnIndex);
+  actions.setCurrentTurnIndex(newTurnIndex);
 
   const nextActor = getOrblingWithLatestStatsUtil(currentValidQueue[newTurnIndex], playerParty, enemyParty);
   currentActorForDisplayRef.current = nextActor || null;

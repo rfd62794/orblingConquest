@@ -7,11 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { EditableName, type EditableNameHandles } from "@/components/ui/editable-name";
 import { OrblingDisplay } from "@/components/orbling/OrblingDisplay";
-import type { Orbling as BattleOrbling } from "@/hooks/useBattleLogic";
-import { getRoleIconComponent, Icons } from "@/components/icons"; // Updated import
+import type { Orbling } from "@/services/BattleStateService"; // Updated import
+import { getRoleIconComponent, Icons } from "@/components/icons";
 
 export interface OrblingBattleCardProps {
-  orbling: BattleOrbling;
+  orbling: Orbling; // Changed from BattleOrbling to Orbling
   onClick?: () => void;
   isSelected?: boolean;
   isTargetable?: boolean;

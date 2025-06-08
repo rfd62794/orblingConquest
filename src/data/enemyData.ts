@@ -1,4 +1,5 @@
-import { type OrblingStats } from "../hooks/useBattleLogic"; // Assuming OrblingStats is exported from useBattleLogic for now
+
+import type { OrblingStats } from "../services/BattleStateService"; // Updated import
 
 // --- Enemy Stat Definitions ---
 export const ENEMY_L1_BASIC_ORBLING_STATS: Omit<OrblingStats, 'maxHp' | 'maxMp'> = {

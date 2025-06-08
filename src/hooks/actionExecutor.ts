@@ -1,44 +1,53 @@
 
-import type { Orbling, BattleStateReturnType } from "./battleState";
+import type { Orbling, useBattleStateStore } from "@/services/BattleStateService";
 import { addLogMessageUtil, updateOrblingHPInPartyUtil, getOrblingWithLatestStatsUtil } from "./battleUtils";
 import { PLAYER_ACTION_DELAY, ENEMY_ACTION_DELAY } from "@/data/battleConstants";
+
+// Helper type for relevant parts of the store and local refs needed by actions
+interface ActionContext {
+  getState: () => ReturnType<typeof useBattleStateStore>;
+  actions: Pick<ReturnType<typeof useBattleStateStore>, 'addLogMessage' | 'updateOrblingHpInParty' | 'setIsTargeting' | 'setShowActionButtons' | 'setSelectedTarget'>;
+  playerActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
+  enemyActionTimeoutRef: React.MutableRefObject<NodeJS.Timeout | null>;
+  isHandlingActionDelayRef: React.MutableRefObject<boolean>;
+  advanceTurnFunc: () => void;
+  checkGameOverFunc: () => boolean;
+}
 
 export const performPlayerAttackLogic = (
   attacker: Orbling,
   target: Orbling,
-  battleState: BattleStateReturnType,
-  advanceTurnFunc: () => void,
-  checkGameOverFunc: () => boolean
+  context: ActionContext
 ) => {
   const {
-    setBattleLog,
-    playerParty, enemyParty,
-    setPlayerParty, setEnemyParty,
-    setIsTargeting, setShowActionButtons, setSelectedTarget,
-    playerActionTimeoutRef,
-    isHandlingActionDelayRef
-  } = battleState;
+    getState, actions,
+    playerActionTimeoutRef, isHandlingActionDelayRef,
+    advanceTurnFunc, checkGameOverFunc
+  } = context;
+
+  const currentBattleState = getState();
+  const { playerParty, enemyParty } = currentBattleState;
 
   const currentAttackerStats = getOrblingWithLatestStatsUtil(attacker, playerParty, enemyParty);
   if (!currentAttackerStats || currentAttackerStats.currentHp <= 0) {
-    addLogMessageUtil(`${attacker.name} is defeated and cannot attack.`, setBattleLog);
+    actions.addLogMessage(`${attacker.name} is defeated and cannot attack.`);
     if (!checkGameOverFunc()) advanceTurnFunc();
     return;
   }
   const currentTargetStats = getOrblingWithLatestStatsUtil(target, playerParty, enemyParty);
    if (!currentTargetStats) {
-    addLogMessageUtil(`Target ${target.name} not found.`, setBattleLog);
+    actions.addLogMessage(`Target ${target.name} not found.`);
     if (!checkGameOverFunc()) advanceTurnFunc();
     return;
   }
 
   const damage = Math.max(1, currentAttackerStats.atk - currentTargetStats.def);
-  addLogMessageUtil(`${currentAttackerStats.name} attacks ${currentTargetStats.name} for ${damage} damage!`, setBattleLog);
-  updateOrblingHPInPartyUtil(currentTargetStats.id, damage, currentTargetStats.isPlayer, setPlayerParty, setEnemyParty, setBattleLog);
+  actions.addLogMessage(`${currentAttackerStats.name} attacks ${currentTargetStats.name} for ${damage} damage!`);
+  actions.updateOrblingHpInParty(currentTargetStats.id, damage, currentTargetStats.isPlayer);
 
-  setIsTargeting(false);
-  setShowActionButtons(false);
-  setSelectedTarget(null);
+  actions.setIsTargeting(false);
+  actions.setShowActionButtons(false);
+  actions.setSelectedTarget(null);
 
   if (checkGameOverFunc()) return;
 
@@ -52,21 +61,20 @@ export const performPlayerAttackLogic = (
 
 export const performEnemyActionLogic = (
   enemy: Orbling,
-  battleState: BattleStateReturnType,
-  advanceTurnFunc: () => void,
-  checkGameOverFunc: () => boolean
+  context: ActionContext
 ) => {
   const {
-    playerParty, enemyParty,
-    setPlayerParty, setEnemyParty,
-    setBattleLog,
-    enemyActionTimeoutRef,
-    isHandlingActionDelayRef
-  } = battleState;
+    getState, actions,
+    enemyActionTimeoutRef, isHandlingActionDelayRef,
+    advanceTurnFunc, checkGameOverFunc
+  } = context;
+
+  const currentBattleState = getState();
+  const { playerParty, enemyParty } = currentBattleState;
 
   const currentEnemyStats = getOrblingWithLatestStatsUtil(enemy, playerParty, enemyParty);
   if (!currentEnemyStats || currentEnemyStats.currentHp <= 0) {
-    addLogMessageUtil(`${enemy.name} is defeated or unavailable.`, setBattleLog);
+    actions.addLogMessage(`${enemy.name} is defeated or unavailable.`);
     if (!checkGameOverFunc()) advanceTurnFunc();
     return;
   }
@@ -80,8 +88,8 @@ export const performEnemyActionLogic = (
   const randomTarget = livingPlayerOrblings[Math.floor(Math.random() * livingPlayerOrblings.length)];
   const damage = Math.max(1, currentEnemyStats.atk - randomTarget.def);
 
-  addLogMessageUtil(`${currentEnemyStats.name} attacks ${randomTarget.name} for ${damage} damage!`, setBattleLog);
-  updateOrblingHPInPartyUtil(randomTarget.id, damage, true, setPlayerParty, setEnemyParty, setBattleLog);
+  actions.addLogMessage(`${currentEnemyStats.name} attacks ${randomTarget.name} for ${damage} damage!`);
+  actions.updateOrblingHpInParty(randomTarget.id, damage, true);
 
   if (checkGameOverFunc()) return;
 

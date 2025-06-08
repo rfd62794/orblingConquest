@@ -1,17 +1,21 @@
 
-import type { Orbling, BattleStateReturnType } from "./battleState";
+import type { Orbling, useBattleStateStore } from "@/services/BattleStateService";
+
+// Type for the addLogMessage action from the Zustand store
+type AddLogMessageAction = ReturnType<typeof useBattleStateStore>['addLogMessage'];
+type UpdateOrblingHpAction = ReturnType<typeof useBattleStateStore>['updateOrblingHpInParty'];
 
 export const addLogMessageUtil = (
   message: string,
-  setBattleLog: BattleStateReturnType['setBattleLog']
+  addLogMessage: AddLogMessageAction
 ) => {
-  setBattleLog(prev => [message, ...prev.slice(0, 49)]);
+  addLogMessage(message);
 };
 
 export const getOrblingWithLatestStatsUtil = (
-  orblingFromQueue: Orbling | undefined,
-  playerParty: BattleStateReturnType['playerParty'],
-  enemyParty: BattleStateReturnType['enemyParty']
+  orblingFromQueue: Orbling | undefined | null, // Allow null
+  playerParty: Orbling[],
+  enemyParty: Orbling[]
 ): Orbling | undefined => {
   if (!orblingFromQueue) return undefined;
   const sourceParty = orblingFromQueue.isPlayer ? playerParty : enemyParty;
@@ -22,19 +26,8 @@ export const updateOrblingHPInPartyUtil = (
   targetId: number,
   damage: number,
   isTargetPlayer: boolean,
-  setPlayerParty: BattleStateReturnType['setPlayerParty'],
-  setEnemyParty: BattleStateReturnType['setEnemyParty'],
-  setBattleLog: BattleStateReturnType['setBattleLog'] // For logging defeat
+  updateOrblingHpInStore: UpdateOrblingHpAction,
+  // addLogMessage: AddLogMessageAction // Defeat log is now handled within the Zustand action
 ) => {
-  const partyUpdater = isTargetPlayer ? setPlayerParty : setEnemyParty;
-  partyUpdater(prevParty => prevParty.map(o => {
-    if (o.id === targetId) {
-      const newHp = Math.max(0, o.currentHp - damage);
-      if (newHp === 0 && o.currentHp > 0) {
-         addLogMessageUtil(`${o.name} has been defeated!`, setBattleLog);
-      }
-      return { ...o, currentHp: newHp };
-    }
-    return o;
-  }));
+  updateOrblingHpInStore(targetId, damage, isTargetPlayer);
 };
