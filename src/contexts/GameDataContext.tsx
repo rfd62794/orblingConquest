@@ -6,21 +6,29 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useToast } from '@/hooks/use-toast';
 
 // --- Interfaces ---
+
+// Stats for a Level 1 "blank slate" Orbling
+export interface BaseOrblingL1Stats {
+  hp: number; mp: number; atk: number; def: number; matk: number; mdef: number; spd: number;
+}
+
+// Stats for any player Orbling (represents their stats at their current level and base role)
 export interface PlayerOrblingStats {
   hp: number; mp: number; atk: number; def: number; matk: number; mdef: number; spd: number;
 }
+
 export interface PlayerOrbling {
   id: number;
   name: string;
-  role: string;
+  role: string; // e.g., "Knight", "Basic Orbling"
   level: number;
   xp: number;
   rp: number;
-  stats: PlayerOrblingStats; // Base/Max stats
+  stats: PlayerOrblingStats; // Base/Max stats for current level/role
   currentHp: number; // Current HP for persistence
   currentMp: number; // Current MP for persistence
-  roleCore: string;
-  growthPotentials: { [key: string]: string };
+  roleCore: string; // e.g., "Knight Core", "Basic Core"
+  growthPotentials: { [key: string]: string }; // e.g., {hp: "High", atk: "Average"}
   imageUrl: string;
   imageHint: string;
   isActivePartyMember: boolean;
@@ -57,6 +65,13 @@ const GameDataContext = createContext<GameDataContextType | undefined>(undefined
 const GAME_DATA_STORAGE_KEY = 'orblingConquest_gameData';
 
 // --- Initial Data ---
+
+// Default stats for a Level 1 "blank slate" Orbling.
+// These can be used as a starting point if new Orblings are generated programmatically.
+export const DEFAULT_L1_BASE_STATS: BaseOrblingL1Stats = {
+  hp: 20, mp: 10, atk: 5, def: 5, matk: 5, mdef: 5, spd: 5,
+};
+
 const initialPlayerOrblings: PlayerOrbling[] = [
   {
     id: 1, name: "Valiant", role: "Knight", level: 5, xp: 0, rp: 5,
@@ -100,7 +115,7 @@ const initialPlayerOrblings: PlayerOrbling[] = [
   },
   {
     id: 6, name: "Sparky", role: "Basic Orbling", level: 5, xp: 0, rp: 2,
-    stats: { hp: 90, mp: 40, atk: 30, def: 30, matk: 30, mdef: 30, spd: 30 },
+    stats: { hp: 90, mp: 40, atk: 30, def: 30, matk: 30, mdef: 30, spd: 30 }, // L5 Stats for a "Basic" type
     currentHp: 90, currentMp: 40,
     roleCore: "Basic Core", growthPotentials: { hp: "Average", mp: "Average", atk: "Average", def: "Average", matk: "Average", mdef: "Average", spd: "Average"},
     imageUrl: "https://placehold.co/150x150.png", imageHint: "elemental spirit",
@@ -146,7 +161,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         }
       } else {
         setGameData(initialGameData);
-        toast({ title: "New Game Started", description: "No save data found. Welcome!" });
+        // toast({ title: "New Game Started", description: "No save data found. Welcome!" });
       }
     } catch (error) {
       console.error("Failed to load game data:", error);
@@ -179,7 +194,9 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
     setGameData(initialGameData);
     localStorage.setItem(GAME_DATA_STORAGE_KEY, JSON.stringify(initialGameData)); // Persist reset
     toast({ title: "Game Reset", description: "Your progress has been reset to default." });
-  }, [toast]);
+    setIsGameLoaded(false); // Force re-evaluation, which will call loadGame and re-initialize.
+    loadGame(); // Re-load initial data properly.
+  }, [toast, loadGame]);
 
   const updateOrblingName = useCallback((orblingId: number, newName: string) => {
     setGameData(prevData => ({
@@ -233,7 +250,7 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         success = true;
         return {
           ...prevData,
-          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }]
+          playerMaterials: [...prevData.playerMaterials, { name: materialName, quantity: quantityChange, imageHint: "new item" }] // Ensure new items get a default hint
         };
       }
       if (materialIndex !== -1) {
@@ -245,10 +262,17 @@ export const GameDataProvider = ({ children }: { children: ReactNode }) => {
         }
         success = true;
         const updatedMaterials = [...prevData.playerMaterials];
-        updatedMaterials[materialIndex] = { ...updatedMaterials[materialIndex], quantity: newQuantity };
+        if (newQuantity === 0 && quantityChange < 0) { // Remove material if quantity becomes 0
+            updatedMaterials.splice(materialIndex, 1);
+        } else {
+            updatedMaterials[materialIndex] = { ...updatedMaterials[materialIndex], quantity: newQuantity };
+        }
         return { ...prevData, playerMaterials: updatedMaterials };
       }
-      success = false;
+      success = false; // Should not happen if materialIndex is -1 and quantityChange <=0
+      if (quantityChange <=0) { // If trying to reduce a non-existent material, it's not an error, just no op.
+          // toast({ title: "Material Not Found", description: `Cannot reduce quantity for ${materialName} as it's not in your inventory.`, variant: "destructive" });
+      }
       return prevData;
     });
     return success;
@@ -312,3 +336,5 @@ export const useGameData = (): GameDataContextType => {
   return context;
 };
 
+
+    
